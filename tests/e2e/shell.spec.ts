@@ -157,3 +157,31 @@ test('Undo and Redo start switched off on a new toy', async ({ page }) => {
   await expect(page.getByTestId('undo')).toBeDisabled();
   await expect(page.getByTestId('redo')).toBeDisabled();
 });
+
+// Many parts must never make the page wider than the screen. Both views and the top bar stay in reach.
+for (const vp of [
+  { width: 1180, height: 820 },
+  { width: 1024, height: 768 },
+  { width: 820, height: 1180 },
+  { width: 1366, height: 768 },
+]) {
+  test(`${vp.width}x${vp.height}: twelve parts do not widen the page`, async ({ page }) => {
+    await page.setViewportSize(vp);
+    await page.goto('/');
+    await page.evaluate(() => localStorage.setItem('sketch3d.guide.done', '1'));
+    await page.reload();
+    await page.getByTestId('tool-shape:circle').click();
+    const box = (await page.locator('.draw-canvas').boundingBox())!;
+    for (let i = 1; i <= 12; i++) {
+      await page.mouse.click(box.x + 60 + (i % 4) * 60, box.y + 60 + Math.floor(i / 4) * 50);
+    }
+    await expect.poll(() => page.evaluate(() => window.__sketch3d.app.doc.value.parts.length)).toBe(12);
+    const m = await page.evaluate(() => ({
+      iw: innerWidth,
+      sw: document.documentElement.scrollWidth,
+      three: document.querySelector('.pane-3d')!.getBoundingClientRect().right,
+    }));
+    expect(m.sw).toBeLessThanOrEqual(m.iw);
+    expect(m.three).toBeLessThanOrEqual(m.iw + 1);
+  });
+}
