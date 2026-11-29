@@ -73,8 +73,10 @@ function Picker({ store }: { store: Store }) {
 /**
  * The whole screen: a short top bar and two rooms. The 3D room (home) shows the toy, big, with its tools and the
  * picked part's settings. The drawing room opens over it to draw or change a part's flat shape.
+ * While `starting`, the saved toy is still loading, so the rooms stay hidden: a returning child never sees the
+ * empty drawing board flash up before their toy.
  */
-export function Shell({ store, persistence }: { store: Store; persistence: Persistence | null }) {
+export function Shell({ store, persistence, starting = false }: { store: Store; persistence: Persistence | null; starting?: boolean }) {
   const room = store.room.value;
   const stlInput = useRef<HTMLInputElement>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -98,7 +100,7 @@ export function Shell({ store, persistence }: { store: Store; persistence: Persi
   const status = persistence?.status.value ?? 'saving';
 
   return (
-    <div class="app" data-room={room}>
+    <div class="app" data-room={room} data-starting={starting || undefined}>
       <header class="topbar">
         <img src={`${import.meta.env.BASE_URL}icons/logo.webp`} alt="" width={40} height={40} />
         <h1>{copy.appName}</h1>

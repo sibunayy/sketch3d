@@ -206,6 +206,12 @@
   text-align: center;
 }
 
+/* while the saved toy loads, the rooms stay hidden, so the wrong one never flashes up (see Shell.tsx) */
+.app[data-starting] .room,
+.app[data-starting] .history {
+  visibility: hidden;
+}
+
 /* undo and redo: always in view, bottom left, in both rooms */
 .history {
   position: absolute;
