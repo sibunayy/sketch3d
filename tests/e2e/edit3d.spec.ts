@@ -61,21 +61,24 @@ test('dragging an arrow moves the part, and the whole drag is one undo step', as
   await ballWithMesh(page);
   const before = await page.evaluate(() => window.__sketch3d.app.doc.value.parts[0].outline[0][0]);
   const [cx, cy] = await ballOnScreen(page);
-  // the red arrow points along +x: grab it part way along
+  // the red arrow points along +x: grab it near its tip, clear of the turning rings (they cross it at 0.72 of its length)
   const dist = await page.evaluate(() => window.__sketch3d.cameraDistance());
   const size = dist * 0.17;
-  const p = await page.evaluate(([s]) => {
+  // where to grab, and where the same spot would be 12 mm further along: a big 3D view needs a longer drag
+  const [p, q] = await page.evaluate(([s]) => {
     const part = window.__sketch3d.app.doc.value.parts[0];
-    const xs = part.outline.map((q) => q[0]);
-    const ys = part.outline.map((q) => q[1]);
-    return window.__sketch3d.screenOf([(Math.min(...xs) + Math.max(...xs)) / 2 + s * 0.7, (Math.min(...ys) + Math.max(...ys)) / 2, part.z])!;
+    const xs = part.outline.map((v) => v[0]);
+    const ys = part.outline.map((v) => v[1]);
+    const x = (Math.min(...xs) + Math.max(...xs)) / 2 + s * 0.95;
+    const y = (Math.min(...ys) + Math.max(...ys)) / 2;
+    return [window.__sketch3d.screenOf([x, y, part.z])!, window.__sketch3d.screenOf([x + 12, y, part.z])!];
   }, [size]);
   expect(Math.hypot(p[0] - cx, p[1] - cy)).toBeGreaterThan(20);
 
   await page.mouse.move(p[0], p[1]);
   await page.mouse.down();
-  await page.mouse.move(p[0] + 30, p[1], { steps: 4 });
-  await page.mouse.move(p[0] + 60, p[1], { steps: 4 });
+  await page.mouse.move((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, { steps: 4 });
+  await page.mouse.move(q[0], q[1], { steps: 4 });
   await page.mouse.up();
   const after = await page.evaluate(() => window.__sketch3d.app.doc.value.parts[0].outline[0][0]);
   expect(after).toBeGreaterThan(before + 3);
