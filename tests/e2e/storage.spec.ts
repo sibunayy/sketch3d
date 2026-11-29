@@ -88,7 +88,7 @@ test('when storage is blocked the app still works, says so, and tells the child 
   await expect(page.getByText("Your work can't be saved on this device. Tap Save to keep a copy.")).toBeVisible();
 });
 
-test('My toys lists saved toys, makes a new one, and opens an old one again', async ({ page }) => {
+test('My toys lists saved toys, makes a new one (on the drawing board), and opens an old one again (in 3D)', async ({ page }) => {
   await open(page);
   await placeBall(page);
   await saved(page);
@@ -98,12 +98,14 @@ test('My toys lists saved toys, makes a new one, and opens an old one again', as
   await expect(dialog.locator('.toylist:not(.presets)').getByText('1 part')).toBeVisible();
   await dialog.getByRole('button', { name: 'Make a new toy' }).click();
   expect(await parts(page)).toBe(0);
+  await expect(page.locator('.app')).toHaveAttribute('data-room', 'draw'); // a new toy starts on the drawing board
 
   await page.getByRole('button', { name: 'My toys' }).click();
   // the newest toy (the empty one) is first; open the one with a part in it
   const saved1 = page.getByRole('dialog', { name: 'My toys' }).locator('.toylist:not(.presets) li', { hasText: '1 part' });
   await saved1.getByRole('button', { name: 'Open' }).click();
   await expect.poll(() => parts(page)).toBe(1);
+  await expect(page.locator('.app')).toHaveAttribute('data-room', '3d'); // a toy with parts opens in 3D
 });
 
 test('deleting a toy asks first', async ({ page }) => {
@@ -126,21 +128,21 @@ test('a toy saved to a file opens again from that file, and a wrong file gets a 
   await placeBall(page, 90);
   await saved(page);
 
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save a file' }).click()]);
+  await page.getByRole('button', { name: 'My toys' }).click();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('dialog', { name: 'My toys' }).getByRole('button', { name: 'Save a file' }).click()]);
   expect(download.suggestedFilename()).toMatch(/\.sketch3d\.json$/);
   const path = await download.path();
   expect(path).toBeTruthy();
 
-  await page.getByRole('button', { name: 'My toys' }).click();
   await page.getByRole('dialog', { name: 'My toys' }).getByRole('button', { name: 'Make a new toy' }).click();
   expect(await parts(page)).toBe(0);
 
   await page.getByRole('button', { name: 'My toys' }).click();
-  await page.getByRole('dialog', { name: 'My toys' }).locator('input[type="file"]').setInputFiles(path!);
+  await page.getByRole('dialog', { name: 'My toys' }).locator('input[accept*="json"]').setInputFiles(path!);
   await expect.poll(() => parts(page)).toBe(2);
 
   await page.getByRole('button', { name: 'My toys' }).click();
-  await page.getByRole('dialog', { name: 'My toys' }).locator('input[type="file"]').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') });
+  await page.getByRole('dialog', { name: 'My toys' }).locator('input[accept*="json"]').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') });
   await expect(page.getByText("That file isn't a Sketch3D toy.")).toBeVisible();
   expect(await parts(page)).toBe(2); // nothing was lost
 });

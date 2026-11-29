@@ -32,7 +32,7 @@ const MAX_STEPS = 100;
 export function createStore(initial: Doc = createDoc()) {
   const doc = signal<Doc>(initial);
   const selection = signal<ReadonlySet<string>>(new Set());
-  const tool = signal<string>('select');
+  const tool = signal<string>(initial.parts.length === 0 ? 'draw' : 'select'); // an empty toy is ready to draw
   const view = signal<ViewName>('front');
   const room = signal<Room>(roomFor(initial));
   const toasts = signal<Toast[]>([]);
@@ -181,6 +181,7 @@ export function createStore(initial: Doc = createDoc()) {
     doc.value = clean;
     selection.value = new Set();
     room.value = roomFor(clean);
+    tool.value = clean.parts.length === 0 ? 'draw' : 'select';
     history = new History(clean, MAX_STEPS);
     selections = [[]];
     index = 0;

@@ -29,7 +29,7 @@ test.describe('with a service worker (Chromium)', () => {
 
     await context.setOffline(true);
     await page.goto(APP + '?visit=9'); // with no network at all
-    await expect(page.getByTestId('canvas-front')).toBeVisible({ timeout: 15_000 }); // the app opened with no network
+    await expect(page.locator('.three canvas')).toBeVisible({ timeout: 15_000 }); // the app opened with no network, in the 3D room
     await expect(page.getByRole('button', { name: 'Circle 1' })).toBeVisible({ timeout: 15_000 }); // and the toy came back
     await context.setOffline(false);
   });
@@ -51,6 +51,7 @@ test('when service workers are unavailable the app still loads and shows no erro
   const b = (await page.getByTestId('canvas-front').boundingBox())!;
   await page.getByTestId('tool-shape:circle').click();
   await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+  await page.getByTestId('see-3d').click();
   await expect(page.getByRole('button', { name: 'Circle 1' })).toBeVisible(); // it works, just without offline support
   expect(problems.filter((p) => !/GL Driver|WebGL|GPU stall/i.test(p))).toEqual([]);
 });

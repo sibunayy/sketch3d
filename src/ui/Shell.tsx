@@ -1,23 +1,24 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { watchScrollFade } from './scrollFade';
-import type { Store, ViewName } from '../app/state';
+import type { Mode3d, Store, ViewName } from '../app/state';
 import { Segmented } from './components/Segmented';
 import { Button } from './components/Button';
 import { IconButton } from './components/IconButton';
 import { Sheet } from './components/Sheet';
 import { Toasts } from './components/Toast';
-import { ContextBar } from './panels/ContextBar';
+import { PartPanel } from './panels/PartPanel';
 import { Inspector } from './panels/Inspector';
 import { MyToys } from './panels/MyToys';
 import { PrintSheet } from './panels/PrintSheet';
 import { FirstRun, shouldShowGuide } from './panels/FirstRun';
 import type { Persistence } from '../app/persist';
 import { copy } from './copy';
-import { addStlFile } from '../app/importStl';
+import { StlInput } from './components/StlInput';
 import { DrawCanvas } from './DrawCanvas';
 import { ThreeView } from './ThreeView';
 import { SHAPE_NAMES, createTool } from '../views2d/tools';
 
+/** The drawing room's tools. Size and Turn live in the 3D room (the part panel and the handles), so each has one home. */
 const TOOLS: { id: string; icon: string; label: string }[] = [
   { id: 'select', icon: 'select', label: copy.toolSelect },
   { id: 'draw', icon: 'draw', label: copy.toolDraw },
@@ -25,12 +26,18 @@ const TOOLS: { id: string; icon: string; label: string }[] = [
   { id: 'hole:circle', icon: 'holeC', label: copy.toolHoles },
   { id: 'limb', icon: 'limb', label: copy.toolLimb },
   { id: 'reshape', icon: 'reshape', label: copy.toolReshape },
-  { id: 'size', icon: 'size', label: copy.toolSize },
-  { id: 'turn', icon: 'turn', label: copy.toolTurn },
   { id: 'eyes', icon: 'eyes', label: copy.toolEyes },
   { id: 'smile', icon: 'smile', label: copy.toolSmile },
   { id: 'crease', icon: 'crease', label: copy.toolCrease },
   { id: 'erase', icon: 'erase', label: copy.toolErase },
+];
+
+/** The 3D room's tools. */
+const MODES: { id: Mode3d; icon: string; label: string }[] = [
+  { id: 'view', icon: 'select', label: copy.modeMove },
+  { id: 'sculpt', icon: 'reshape', label: copy.modeSculpt },
+  { id: 'paint', icon: 'colour', label: copy.modePaint },
+  { id: 'erase', icon: 'erase', label: copy.modeErase },
 ];
 
 /** Shapes and holes are families of tools: the button stays on for any of them. */
@@ -64,139 +71,149 @@ function Picker({ store }: { store: Store }) {
 }
 
 /**
- * The whole screen. Wide screens show the tools, the drawing view, the 3D view and the part settings side by side.
- * Narrower or taller screens show one view at a time, with a Draw / 3D switch and the settings in a sheet.
+ * The whole screen: a short top bar and two rooms. The 3D room (home) shows the toy, big, with its tools and the
+ * picked part's settings. The drawing room opens over it to draw or change a part's flat shape.
  */
 export function Shell({ store, persistence }: { store: Store; persistence: Persistence | null }) {
-  const view = store.view.value;
+  const room = store.room.value;
   const stlInput = useRef<HTMLInputElement>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
   useEffect(() => watchScrollFade(), []);
   const [toysOpen, setToysOpen] = useState(false);
   const [printOpen, setPrintOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(shouldShowGuide);
   const status = persistence?.status.value ?? 'saving';
-  const showing3d = store.room.value === '3d';
 
   return (
-    <div class="app" data-view={view}>
+    <div class="app" data-room={room}>
       <header class="topbar">
         <img src={`${import.meta.env.BASE_URL}icons/logo.webp`} alt="" width={40} height={40} />
         <h1>{copy.appName}</h1>
-        <span class="spacer" />
         <span class="savestatus" data-status={status} role="status" data-testid="savestatus">
           {status === 'saved' ? copy.saved : status === 'saving' ? copy.saving : copy.notSaved}
         </span>
-        <div class="topbar-extra">
+        <span class="spacer" />
+        <Button label={copy.btnHelp} onClick={() => setGuideOpen(true)} />
+        {persistence ? (
+          <Button label={copy.btnMyToys} icon="views" onClick={() => setToysOpen(true)} testId="mytoys" />
+        ) : (
           <Button label={copy.btnAddStl} onClick={() => stlInput.current?.click()} />
-          <Button label={copy.btnHelp} onClick={() => setGuideOpen(true)} />
-        </div>
-        <div class="topbar-more">
-          <Button label={copy.btnMore} onClick={() => setMoreOpen(true)} />
-        </div>
-        <input
-          ref={stlInput}
-          type="file"
-          accept=".stl,model/stl,application/sla,application/vnd.ms-pki.stl,application/octet-stream"
-          hidden
-          data-testid="stl-input"
-          onChange={(e) => {
-            const input = e.currentTarget;
-            const file = input.files?.[0];
-            input.value = '';
-            if (file) void addStlFile(store, file);
-          }}
-        />
-        {persistence && <Button label={copy.btnMyToys} icon="views" onClick={() => setToysOpen(true)} />}
-        {persistence && <Button label={copy.btnSaveFile} icon="save" onClick={() => persistence.saveFile()} />}
+        )}
         <Button label={copy.btnSaveToPrint} icon="savebig" variant="primary" onClick={() => setPrintOpen(true)} />
+        {!persistence && <StlInput store={store} inputRef={stlInput} />}
       </header>
 
+      <Room3d store={store} hidden={room !== '3d'} onEditPart={() => setSheetOpen(true)} />
+      {room === 'draw' && <DrawRoom store={store} />}
+
+      <div class="history" role="group" aria-label={copy.labelHistory}>
+        <IconButton icon="undo" label={copy.btnUndo} disabled={!store.canUndo.value} onClick={store.undo} testId="undo" />
+        <IconButton icon="redo" label={copy.btnRedo} disabled={!store.canRedo.value} onClick={store.redo} testId="redo" />
+      </div>
+
+      <Sheet open={sheetOpen && room === '3d'} onClose={() => setSheetOpen(false)}>
+        <Inspector store={store} />
+      </Sheet>
+
+      {printOpen && <PrintSheet store={store} onClose={() => setPrintOpen(false)} />}
+      {toysOpen && persistence && <MyToys store={store} persistence={persistence} onClose={() => setToysOpen(false)} />}
+
+      {guideOpen && <FirstRun onClose={() => setGuideOpen(false)} />}
+
+      <Toasts store={store} />
+    </div>
+  );
+}
+
+/** Home: the toy in 3D, its tools on the left, and the picked part's settings on the right. */
+function Room3d({ store, hidden, onEditPart }: { store: Store; hidden: boolean; onEditPart: () => void }) {
+  const mode = store.mode3d.value;
+  const doc = store.doc.value;
+  const picked = [...store.selection.value];
+  const one = picked.length === 1 ? doc.parts.find((p) => p.id === picked[0]) : undefined;
+  const canChangeDrawing = !!one && one.kind !== 'import';
+  return (
+    <div class="room room-3d" inert={hidden} aria-hidden={hidden}>
+      <nav class="rail" aria-label={copy.labelModes}>
+        {MODES.map((m) => (
+          <IconButton key={m.id} icon={m.icon} label={m.label} on={mode === m.id} onClick={() => (store.mode3d.value = m.id)} testId={`mode-${m.id}`} />
+        ))}
+      </nav>
+      <main class="stage pane-3d" aria-label="3D view">
+        <ThreeView store={store} />
+        <div class="roombar">
+          <span class="spacer" />
+          <Button
+            label={copy.btnChangeDrawing}
+            disabled={!canChangeDrawing}
+            testId="change-drawing"
+            onClick={() => {
+              store.tool.value = 'reshape';
+              store.room.value = 'draw';
+            }}
+          />
+          <Button
+            label={copy.btnAddPart}
+            variant="primary"
+            testId="add-part"
+            onClick={() => {
+              store.select([]);
+              store.tool.value = 'draw';
+              store.room.value = 'draw';
+            }}
+          />
+          <span class="editpart">
+            <Button label={copy.btnEditPart} onClick={onEditPart} testId="edit-part" />
+          </span>
+        </div>
+      </main>
+      <PartPanel store={store} />
+    </div>
+  );
+}
+
+/** The drawing board, over the 3D room: draw or change a part's flat shape, then go back to see it in 3D. */
+function DrawRoom({ store }: { store: Store }) {
+  const view = store.view.value;
+  const empty = store.doc.value.parts.length === 0;
+  return (
+    <div class="room room-draw" data-testid="draw-room">
       <nav class="rail" aria-label={copy.labelTools}>
         {TOOLS.map((t) => (
           <IconButton key={t.id} icon={t.icon} label={t.label} on={isOn(store.tool.value, t.id)} onClick={() => (store.tool.value = t.id)} testId={`tool-${t.id}`} />
         ))}
       </nav>
-
-      <main class="stage">
-        <section class="pane pane-draw" data-active={!showing3d} aria-label="Drawing view">
-          <div class="pane-bar">
-            <Segmented<'front' | 'side'>
-              label={copy.labelViews}
-              value={view === 'side' ? 'side' : 'front'}
-              options={[
-                { value: 'front', label: copy.tabFront },
-                { value: 'side', label: copy.tabSide },
-              ]}
-              onChange={(v) => (store.view.value = v as ViewName)}
-            />
-            <Picker store={store} />
-          </div>
-          <div class="draw-area">
-            <DrawCanvas store={store} view={view === 'side' ? 'side' : 'front'} key={view === 'side' ? 'side' : 'front'} />
-          </div>
-          <p class="toolhint" data-testid="hint">{store.doc.value.parts.length === 0 && store.tool.value === 'select' ? copy.emptyToy : hintFor(store.tool.value, store)}</p>
-        </section>
-
-        <section class="pane pane-3d" data-active={showing3d} aria-label="3D view">
-          <ThreeView store={store} />
-        </section>
-
-        <div class="history" role="group" aria-label={copy.labelHistory}>
-          <IconButton icon="undo" label={copy.btnUndo} disabled={!store.canUndo.value} onClick={store.undo} testId="undo" />
-          <IconButton icon="redo" label={copy.btnRedo} disabled={!store.canRedo.value} onClick={store.redo} testId="redo" />
+      <main class="stage pane-draw" aria-label="Drawing view">
+        <div class="pane-bar">
+          <Segmented<ViewName>
+            label={copy.labelViews}
+            value={view}
+            options={[
+              { value: 'front', label: copy.tabFront },
+              { value: 'side', label: copy.tabSide },
+            ]}
+            onChange={(v) => (store.view.value = v)}
+          />
+          <Picker store={store} />
+        </div>
+        <div class="draw-area">
+          <DrawCanvas store={store} view={view} key={view} />
+        </div>
+        <div class="roombar">
+          <p class="toolhint" data-testid="hint">
+            {empty && (store.tool.value === 'select' || store.tool.value === 'draw') ? copy.hintFirstPart : hintFor(store.tool.value, store)}
+          </p>
+          <Button
+            label={copy.btnSee3d}
+            variant="primary"
+            testId="see-3d"
+            onClick={() => {
+              store.tool.value = 'select';
+              store.room.value = '3d';
+            }}
+          />
         </div>
       </main>
-
-      <div class="contextwrap">
-        <ContextBar store={store} />
-      </div>
-
-      <div class="switch">
-        <div class="switch-views">
-          <Segmented<'draw' | '3d'>
-            label={copy.labelViews}
-            value={showing3d ? '3d' : 'draw'}
-            options={[
-              { value: 'draw', label: copy.btnDraw },
-              { value: '3d', label: copy.btnSee3d },
-            ]}
-            onChange={(v) => (store.room.value = v === '3d' ? '3d' : 'draw')}
-          />
-        </div>
-        <Button label={copy.btnEditPart} onClick={() => setSheetOpen(true)} />
-      </div>
-
-      <Sheet open={sheetOpen} onClose={() => setSheetOpen(false)}>
-        <Inspector store={store} />
-      </Sheet>
-
-      <Sheet open={moreOpen} onClose={() => setMoreOpen(false)}>
-        <div class="row">
-          <Button
-            label={copy.btnAddStl}
-            onClick={() => {
-              setMoreOpen(false);
-              stlInput.current?.click(); // still inside the tap, so the browser allows the file picker
-            }}
-          />
-          <Button
-            label={copy.btnHelp}
-            onClick={() => {
-              setMoreOpen(false);
-              setGuideOpen(true);
-            }}
-          />
-        </div>
-      </Sheet>
-
-      {printOpen && <PrintSheet store={store} onClose={() => setPrintOpen(false)} />}
-      {toysOpen && persistence && <MyToys persistence={persistence} onClose={() => setToysOpen(false)} />}
-
-      {guideOpen && <FirstRun onClose={() => setGuideOpen(false)} />}
-
-      <Toasts store={store} />
     </div>
   );
 }

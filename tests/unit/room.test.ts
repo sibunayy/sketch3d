@@ -20,3 +20,10 @@ describe('room', () => {
     expect(s.room.value).toBe('draw');
   });
 });
+
+describe('tool on a new toy', () => {
+  it('an empty toy starts with Draw chosen, one with parts with Pick', () => {
+    expect(createStore(createDoc()).tool.value).toBe('draw');
+    expect(createStore(makeDoc([makePart({ id: 'a' })])).tool.value).toBe('select');
+  });
+});

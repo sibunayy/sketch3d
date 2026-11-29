@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Edit3D } from '../app/edit3d';
 import { latestMesh } from '../app/mesher';
-import type { Mode3d, Store } from '../app/state';
+import type { Store } from '../app/state';
 import { viewportRef } from '../app/viewportRef';
 import type { DabType } from '../core/doc/types';
 import type { SculptSize, SculptStrength } from '../core/doc/sculpt';
@@ -86,22 +86,18 @@ export function ThreeView({ store }: { store: Store }) {
 
   return (
     <div class="three-wrap">
-      <div class="pane-bar">
-        <Segmented<Mode3d>
-          label={copy.labelModes}
-          value={mode}
-          options={[
-            { value: 'view', label: copy.modeMove },
-            { value: 'sculpt', label: copy.modeSculpt },
-            { value: 'paint', label: copy.modePaint },
-          ]}
-          onChange={(m) => (store.mode3d.value = m)}
-        />
-        <div class="picker">
+      <div class="three">
+        <canvas ref={canvasRef} aria-label="3D view of your toy" />
+        {size && (
+          <div class={`sizebadge ${tooBig ? 'warn' : ''}`} data-testid="size" data-toobig={tooBig}>
+            {copy.sizeIs}: {Math.round(size.w)} × {Math.round(size.h)} × {Math.round(size.d)} mm{tooBig ? `. ${copy.sizeTooBig}` : ''}
+          </div>
+        )}
+        <div class="floatbar picker" data-testid="floatbar">
           {mode === 'sculpt' && <SculptOptions store={store} />}
           {mode === 'paint' && <PaintOptions store={store} />}
-          {mode === 'view' && (
-            <>
+          {(mode === 'view' || mode === 'erase') && (
+            <div class="camerabar" role="group" aria-label={copy.labelCamera}>
               <Button
                 label={copy.viewHome}
                 onClick={() => {
@@ -113,24 +109,16 @@ export function ThreeView({ store }: { store: Store }) {
               <Button label={copy.viewFront} onClick={() => viewportRef_.current?.setCameraPreset('front')} />
               <Button label={copy.viewSide} onClick={() => viewportRef_.current?.setCameraPreset('side')} />
               <Button label={copy.viewTop} onClick={() => viewportRef_.current?.setCameraPreset('top')} />
-            </>
+            </div>
           )}
         </div>
-      </div>
-      <div class="three">
-        <canvas ref={canvasRef} aria-label="3D view of your toy" />
-        {size && (
-          <div class={`sizebadge ${tooBig ? 'warn' : ''}`} data-testid="size" data-toobig={tooBig}>
-            {copy.sizeIs}: {Math.round(size.w)} × {Math.round(size.h)} × {Math.round(size.d)} mm{tooBig ? `. ${copy.sizeTooBig}` : ''}
-          </div>
-        )}
         {lost && (
           <button type="button" class="btn primary lost" onClick={() => viewportRef_.current?.restart()}>
             {copy.viewLost}
           </button>
         )}
       </div>
-      <p class="toolhint">
+      <p class="roomtip" data-testid="tip3d">
         {gizmoOn && <span data-testid="gizmo" data-active={editRef.current?.active ?? 'move'} />}
         {tip}
       </p>

@@ -1,21 +1,23 @@
-/* Layout. Wide screens: tools | drawing | 3D | settings. Smaller or taller: one view at a time. */
+/* Layout: a short top bar, then one room. The drawing room covers the 3D room while it is open. */
 .app {
+  --history-w: 184px; /* room kept clear for Undo and Redo, bottom left */
+  position: relative;
   height: 100dvh;
   display: grid;
-  grid-template-rows: auto auto 1fr auto;
+  grid-template-rows: auto minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: 'top' 'rail' 'stage' 'switch';
   padding-bottom: env(safe-area-inset-bottom);
+  background: var(--bg);
 }
 
 .topbar {
-  grid-area: top;
   display: flex;
   align-items: center;
   gap: var(--s3);
   padding: var(--s2) var(--s4);
   background: var(--panel);
-  border-bottom: 2px solid var(--border);
+  box-shadow: var(--shadow);
+  z-index: 10;
 }
 .topbar h1 {
   margin: 0;
@@ -25,40 +27,57 @@
   flex: 1;
 }
 
+/* a room: tools | stage | (3D room only) the part panel. Every track can shrink, so nothing widens the page. */
+.room {
+  grid-row: 2;
+  grid-column: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--s3);
+  padding: var(--s3);
+}
+.room-draw {
+  z-index: 3; /* over the 3D room, which stays set up underneath */
+  background: var(--bg);
+}
+
 .rail {
-  grid-area: rail;
-  display: flex;
+  align-self: start;
+  max-height: 100%;
+  display: grid;
+  grid-auto-rows: max-content;
   gap: var(--s1);
-  padding: var(--s1) var(--s2);
-  overflow-x: auto;
+  padding: var(--s2);
+  overflow-y: auto;
   background: var(--panel);
-  border-bottom: 2px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.rail .iconbtn {
+  width: 84px;
+}
+/* the drawing room has ten tools: two columns, so they all show without scrolling */
+.room-draw .rail {
+  grid-template-columns: repeat(2, auto);
 }
 
 .stage {
-  grid-area: stage;
   position: relative;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-}
-.pane {
   min-width: 0;
   min-height: 0;
-  display: none;
-  position: relative;
-  background: var(--bg);
-}
-.pane[data-active='true'] {
   display: flex;
   flex-direction: column;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--panel);
+  box-shadow: var(--shadow);
 }
 .draw-area {
   flex: 1;
   min-height: 0;
   position: relative;
   background: #fff;
-  border-top: 2px solid var(--border);
 }
 .draw-canvas {
   position: absolute;
@@ -67,26 +86,15 @@
   height: 100%;
   display: block;
 }
-.toolhint {
-  margin: 0;
-  padding: var(--s2) var(--s4) var(--s2) 184px; /* clears the Undo and Redo buttons */
-  /* a fixed height, so a longer hint never moves the drawing underneath */
-  height: calc(2 * var(--target));
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  color: var(--ink-soft);
-  background: var(--panel);
-  border-top: 2px solid var(--border);
-}
 .pane-bar {
   display: flex;
   flex-wrap: nowrap;
   gap: var(--s3);
   align-items: center;
   /* one constant height, so choosing a tool never moves the drawing underneath */
-  height: 80px;
+  height: 72px;
   padding: var(--s1) var(--s3);
+  border-bottom: 1px solid var(--line);
 }
 .pane-bar .segmented {
   flex: none;
@@ -98,6 +106,7 @@
   flex-wrap: nowrap;
   gap: var(--s1);
   overflow-x: auto;
+  overflow-y: hidden;
   overscroll-behavior-x: contain;
 }
 .picker .iconbtn,
@@ -105,6 +114,30 @@
   flex: none;
   white-space: nowrap; /* buttons keep their size and the row scrolls, so labels never squash */
 }
+
+/* the bottom of a room: the tool's help line and the big buttons. Undo and Redo sit at its left. */
+.roombar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--s2);
+  min-height: calc(var(--target) + 2 * var(--s3));
+  padding: var(--s2) var(--s3) var(--s2) var(--history-w);
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+.roombar .btn {
+  white-space: nowrap;
+}
+.toolhint {
+  flex: 1 1 200px;
+  min-width: 0;
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+/* the 3D room: the toy fills the stage; the camera buttons and the tool options float over it */
 .three-wrap {
   flex: 1;
   min-height: 0;
@@ -115,8 +148,7 @@
   position: relative;
   flex: 1;
   min-height: 0;
-  border-top: 2px solid var(--border);
-  background: var(--bg);
+  background: var(--stage);
 }
 .three canvas {
   position: absolute;
@@ -131,143 +163,104 @@
   top: 50%;
   transform: translate(-50%, -50%);
 }
+.floatbar {
+  position: absolute;
+  top: var(--s3);
+  right: var(--s3);
+  max-width: calc(100% - 2 * var(--s3));
+  width: max-content;
+  gap: var(--s2);
+  padding: var(--s1);
+  background: rgb(255 255 255 / 94%);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.floatbar:empty {
+  display: none;
+}
+.camerabar {
+  display: flex;
+  gap: var(--s1);
+}
+.camerabar .btn {
+  flex: none;
+  white-space: nowrap;
+  border-color: transparent;
+}
+.roomtip {
+  margin: 0;
+  padding: var(--s2) var(--s4);
+  color: var(--ink-soft);
+  text-align: center;
+  border-top: 1px solid var(--line);
+}
 .hint {
   margin: 0;
   color: var(--ink-soft);
   text-align: center;
 }
 
-/* undo and redo: always in view, bottom left of the drawing */
+/* undo and redo: always in view, bottom left, in both rooms */
 .history {
   position: absolute;
-  left: var(--s3);
-  bottom: var(--s3);
+  left: calc(var(--s3) + 84px + 2 * var(--s2) + var(--s3) + var(--s2));
+  bottom: calc(var(--s3) + var(--s2) + env(safe-area-inset-bottom));
   display: flex;
   gap: var(--s2);
-  padding: var(--s1);
-  background: var(--panel);
-  border: 2px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
   z-index: 5;
 }
+.room-draw ~ .history {
+  left: calc(var(--s3) + 2 * 84px + var(--s1) + 2 * var(--s2) + var(--s3) + var(--s2));
+}
 
-.contextwrap {
+/* the picked part's settings, beside the toy on wide landscape screens */
+.partpanel {
   display: none;
-  min-width: 0; /* a long row of parts scrolls inside the bar, it never widens the page */
 }
-
-.switch {
-  grid-area: switch;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s3);
-  padding: var(--s2) var(--s4);
-  background: var(--panel);
-  border-top: 2px solid var(--border);
+.editpart {
+  display: contents;
 }
-
-/* tablets: the drawing and the 3D view both stay on screen, so nobody has to switch between them.
-   Landscape puts them side by side. Portrait puts the drawing on top and the 3D view under it. */
-@media (min-width: 700px) {
-  .pane,
-  .pane[data-active] {
+@media (min-width: 1000px) and (orientation: landscape) {
+  .room-3d {
+    grid-template-columns: auto minmax(0, 1fr) 340px;
+  }
+  .partpanel {
+    min-height: 0;
     display: flex;
     flex-direction: column;
-  }
-  .switch-views {
-    display: none;
-  }
-  .switch {
-    justify-content: flex-end;
-  }
-  .pane-bar {
-    height: 64px;
-  }
-}
-@media (min-width: 700px) and (orientation: landscape) {
-  .app {
-    grid-template-columns: 104px minmax(0, 1fr);
-    grid-template-areas: 'top top' 'rail stage' 'rail switch';
-    grid-template-rows: auto 1fr auto;
-  }
-  .rail {
-    flex-direction: column;
-    overflow-x: hidden;
+    gap: var(--s4);
+    padding: var(--s4);
     overflow-y: auto;
-    border-bottom: 0;
-    border-right: 2px solid var(--border);
-  }
-  .stage {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-  .pane-3d {
-    border-left: 2px solid var(--border);
-  }
-}
-@media (min-width: 700px) and (orientation: portrait) {
-  .stage {
-    grid-template-rows: minmax(0, 1.3fr) minmax(0, 1fr);
-  }
-  .pane-draw {
-    grid-area: 1 / 1;
-  }
-  .pane-3d {
-    grid-area: 2 / 1;
-    border-top: 2px solid var(--border);
-  }
-  /* Undo and Redo stay over the drawing (the top half), not at the bottom of the whole stage */
-  .history {
-    position: static;
-    grid-row: 1;
-    grid-column: 1;
-    align-self: end;
-    justify-self: start;
-    margin: 0 0 var(--s3) var(--s3);
-  }
-  /* the 3D tip does not need room for Undo, so it can be a single line */
-  .pane-3d .toolhint {
-    height: var(--target);
-  }
-}
-
-/* wide landscape: everything side by side */
-@media (min-width: 1100px) and (min-height: 600px) and (orientation: landscape) {
-  .pane-bar {
-    height: 80px; /* as before the tablet layout, so the wide screen does not change */
-  }
-  .app {
-    grid-template-rows: auto 1fr auto;
-    grid-template-columns: 104px minmax(0, 1fr);
-    grid-template-areas: 'top top' 'rail stage' 'rail context';
-  }
-  .rail {
-    flex-direction: column;
-    overflow-x: hidden;
-    overflow-y: auto;
-    border-bottom: 0;
-    border-right: 2px solid var(--border);
-  }
-  .stage {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-  .pane,
-  .pane[data-active] {
-    display: flex;
-    flex-direction: column;
-  }
-  .pane-3d {
-    border-left: 2px solid var(--border);
-  }
-  .contextwrap {
-    grid-area: context;
-    display: block;
     background: var(--panel);
-    border-top: 2px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
   }
-  .switch {
+  .editpart {
     display: none;
+  }
+}
+
+/* narrow screens: rails go along the top so the toy keeps its width */
+@media (max-width: 699px) {
+  .room {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: var(--s2);
+    padding: var(--s2);
+  }
+  .rail,
+  .room-draw .rail {
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .rail .iconbtn {
+    flex: none;
+  }
+  .history,
+  .room-draw ~ .history {
+    left: calc(var(--s2) + var(--s2));
+    bottom: calc(var(--s2) + var(--s2) + env(safe-area-inset-bottom));
   }
 }
 
@@ -371,10 +364,6 @@
   overflow-y: hidden;
 }
 
-/* the 3D tip has no Undo button to make room for */
-.pane-3d .toolhint {
-  padding-left: var(--s4);
-}
 /* choices inside the settings panel share the width evenly */
 .field .segmented {
   display: flex;
@@ -483,7 +472,7 @@
 .sizebadge {
   position: absolute;
   left: var(--s3);
-  top: var(--s3);
+  bottom: var(--s3);
   padding: var(--s1) var(--s3);
   background: rgb(255 255 255 / 92%);
   border: 2px solid var(--border);
@@ -546,120 +535,8 @@
   }
 }
 
-/* ---------- context bar (wide screens): the picked part's settings, right under the toy ---------- */
-.contextbar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr); /* the column never grows past the bar, so a long row of parts scrolls inside it */
-  gap: var(--s2);
-  padding: var(--s2) var(--s4) var(--s4);
-}
-.partsstrip {
-  display: flex;
-  align-items: center;
-  gap: var(--s3);
-  min-height: var(--target);
-}
-.partsstrip ul {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  gap: var(--s2);
-  margin: 0;
-  padding: 0 0 2px;
-  list-style: none;
-  overflow-x: auto;
-}
-.partsstrip .layer {
-  white-space: nowrap;
-}
-.ctx-tabs {
-  display: flex;
-  align-items: center;
-  gap: var(--s2);
-  flex-wrap: wrap;
-}
-.ctx-tab {
-  min-height: var(--target);
-  padding: 0 var(--s4);
-  font: inherit;
-  font-weight: 700;
-  color: var(--text);
-  background: var(--bg);
-  border: 2px solid var(--border);
-  border-radius: var(--radius);
-  cursor: pointer;
-  touch-action: manipulation;
-}
-.ctx-tab[aria-pressed='true'] {
-  color: #fff;
-  background: var(--accent);
-  border-color: var(--accent);
-}
-.ctx-tab:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-.ctx-name {
-  font-weight: 700;
-  padding: 0 var(--s2);
-}
-.ctx-options {
-  display: flex;
-  align-items: center;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  gap: var(--s6);
-  height: 92px; /* the same height for every group, so the toy never jumps */
-  padding: var(--s2) var(--s1);
-}
-.ctx-options .segmented button {
-  flex: none; /* each button is as wide as its words, not as wide as the widest one */
-  padding: 0 var(--s3);
-  white-space: nowrap;
-}
-.ctx-options .field {
-  gap: var(--s1);
-}
-.ctx-options .swatches {
-  flex-wrap: nowrap;
-}
-.ctx-options .colour strong {
-  display: none; /* the Colour button above already says what this is */
-}
-.ctx-options .slider {
-  flex: 1 1 200px;
-  max-width: 340px;
-}
-.ctx-options .field {
-  flex: 0 1 auto;
-}
-.ctx-options .hint {
-  margin: 0;
-  align-self: center;
-}
-
-/* ---------- top bar: Add an STL file and Help move into "More" on smaller screens ---------- */
-.topbar-extra {
-  display: contents; /* the two buttons sit in the bar like any other */
-}
-.topbar-more {
-  display: none;
-}
-@media (max-width: 1199px) {
-  .topbar-extra {
-    display: none;
-  }
-  .topbar-more {
-    display: block;
-  }
-  .topbar {
-    gap: var(--s2);
-  }
-}
-
 /* ---------- rows that scroll sideways fade where there is more to see ---------- */
 .picker,
-.rail,
 .ctx-options {
   --fade-start: 0px;
   --fade-end: 0px;
@@ -673,7 +550,47 @@
   --fade-end: 40px;
 }
 
-/* a settings group keeps the width of its buttons, so none is cut off. The row scrolls instead. */
-.ctx-options .field {
-  flex: none;
+/* ---------- the part panel ---------- */
+.pp-picked {
+  display: grid;
+  gap: var(--s3);
+}
+.pp-name {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+.ctx-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+}
+.ctx-tab {
+  min-height: var(--target);
+  padding: 0 var(--s3);
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--bg);
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.ctx-tab[aria-pressed='true'] {
+  color: var(--accent-ink);
+  background: var(--accent);
+}
+.ctx-options {
+  display: grid;
+  gap: var(--s4);
+}
+.ctx-options .colour strong {
+  display: none; /* the Colour button above already says what this is */
+}
+.pp-parts {
+  border-top: 1px solid var(--line);
+  padding-top: var(--s3);
+}
+.pp-empty {
+  text-align: left;
 }

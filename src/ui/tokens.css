@@ -11,6 +11,8 @@
   --accent-soft: #dbe6ff;
   --danger: #b42318;
   --focus: #ff9d00;
+  --line: #e3e8ee; /* quiet dividers inside a panel */
+  --stage: #eef1f4; /* behind the 3D toy */
 
   /* space, on a 4 px scale */
   --s1: 4px;

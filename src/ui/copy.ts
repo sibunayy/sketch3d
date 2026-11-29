@@ -100,6 +100,9 @@ export const copy = {
   modeSculpt: 'Sculpt',
   modePaint: 'Paint',
   modeErase: 'Erase',
+  btnAddPart: 'Add a part',
+  btnChangeDrawing: 'Change the drawing',
+  hintFirstPart: 'Draw the body first.',
   tipErase: 'Tap a part to remove it.',
   labelModes: 'What to do in 3D',
   sculptPull: 'Pull',
@@ -214,6 +217,7 @@ export const copy = {
   labelHistory: 'Undo and redo',
 
   // 3D view
+  labelCamera: 'Look at the toy',
   viewHome: 'Whole toy',
   viewFront: 'From front',
   viewSide: 'From side',

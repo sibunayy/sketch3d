@@ -16,9 +16,7 @@ for (const vp of [{ width: 820, height: 1180 }, { width: 1280, height: 650 }]) {
 
     test('the Add an STL file button is big enough and fully on screen', async ({ page }) => {
       await page.goto('/');
-      // on smaller screens the button sits behind See more
-      const more = page.getByRole('button', { name: 'See more', exact: true });
-      if (await more.isVisible()) await more.click();
+      await page.getByRole('button', { name: 'My toys' }).click(); // file actions live in My toys
       const box = (await page.getByRole('button', { name: 'Add an STL file' }).boundingBox())!;
       expect(box.height).toBeGreaterThanOrEqual(48);
       expect(box.x).toBeGreaterThanOrEqual(0);
@@ -27,8 +25,11 @@ for (const vp of [{ width: 820, height: 1180 }, { width: 1280, height: 650 }]) {
 
     test('a good file becomes a part, and a bad file shows a message', async ({ page }) => {
       await page.goto('/');
+      await page.getByRole('button', { name: 'My toys' }).click();
       await page.getByTestId('stl-input').setInputFiles({ name: 'box.stl', mimeType: 'model/stl', buffer: boxStl() });
       await expect(page.getByText('Added your shape.')).toBeVisible({ timeout: 15000 });
+      await expect(page.locator('.app')).toHaveAttribute('data-room', '3d');
+      await page.getByRole('button', { name: 'My toys' }).click();
       await page.getByTestId('stl-input').setInputFiles({ name: 'bad.stl', mimeType: 'model/stl', buffer: Buffer.from('not a shape') });
       await expect(page.getByText("That file isn't a 3D shape we can open", { exact: false })).toBeVisible();
       await expect(page.getByTestId('undo')).toBeEnabled();
@@ -39,6 +40,7 @@ for (const vp of [{ width: 820, height: 1180 }, { width: 1280, height: 650 }]) {
 test('a shape from a file has no Shape or Stretch settings', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
+  await page.getByRole('button', { name: 'My toys' }).click();
   await page.getByTestId('stl-input').setInputFiles({ name: 'box.stl', mimeType: 'model/stl', buffer: boxStl() });
   await expect(page.getByText('Added your shape.')).toBeVisible({ timeout: 15000 });
   await expect(page.getByRole('button', { name: 'Turn', exact: true }).last()).toBeVisible();

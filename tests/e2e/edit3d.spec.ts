@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { placeBall, to3d } from './rooms';
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -7,11 +8,10 @@ test.beforeEach(async ({ page }) => {
   await page.waitForFunction(() => !!window.__sketch3d);
 });
 
-/** Places a ball with the Shapes tool and waits for its 3D mesh. */
+/** Places a ball with the Shapes tool, goes to the 3D room and waits for its mesh. */
 async function ballWithMesh(page: Page) {
-  const b = (await page.getByTestId('canvas-front').boundingBox())!;
-  await page.getByTestId('tool-shape:circle').click();
-  await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+  await placeBall(page);
+  await to3d(page);
   await page.waitForFunction(() => (window.__sketch3d.latestMesh.value?.mesh.positions.length ?? 0) > 300);
   await page.waitForTimeout(500); // let the finer mesh arrive
 }
@@ -51,9 +51,9 @@ test('tapping empty space in 3D picks nothing', async ({ page }) => {
 test('Sculpt mode hides the gizmo', async ({ page }) => {
   await ballWithMesh(page);
   await expect(page.getByTestId('gizmo')).toHaveCount(1); // the new ball is picked, so the handles are on show
-  await page.getByRole('button', { name: 'Sculpt', exact: true }).click();
+  await page.getByTestId('mode-sculpt').click();
   await expect(page.getByTestId('gizmo')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Move', exact: true }).click();
+  await page.getByTestId('mode-view').click();
   await expect(page.getByTestId('gizmo')).toHaveCount(1);
 });
 
@@ -87,7 +87,7 @@ test('dragging an arrow moves the part, and the whole drag is one undo step', as
 
 test('sculpting adds dabs to the part, in one undo step', async ({ page }) => {
   await ballWithMesh(page);
-  await page.getByRole('button', { name: 'Sculpt', exact: true }).click();
+  await page.getByTestId('mode-sculpt').click();
   const [x, y] = await ballOnScreen(page);
   await page.mouse.move(x - 20, y);
   await page.mouse.down();
@@ -103,7 +103,7 @@ test('sculpting adds dabs to the part, in one undo step', async ({ page }) => {
 test('painting colours the part under the finger', async ({ page }) => {
   await ballWithMesh(page);
   const first = await page.evaluate(() => window.__sketch3d.app.doc.value.parts[0].color);
-  await page.getByRole('button', { name: 'Paint', exact: true }).click();
+  await page.getByTestId('mode-paint').click();
   await page.getByLabel('3D view', { exact: true }).getByRole('button', { name: 'Colour 6' }).click();
   const [x, y] = await ballOnScreen(page);
   await page.mouse.click(x, y); // a tap is not taken by painting: drag a little instead
@@ -118,7 +118,7 @@ test('painting colours the part under the finger', async ({ page }) => {
 
 test('the Fill button colours the picked part', async ({ page }) => {
   await ballWithMesh(page);
-  await page.getByRole('button', { name: 'Paint', exact: true }).click();
+  await page.getByTestId('mode-paint').click();
   await page.getByLabel('3D view', { exact: true }).getByRole('button', { name: 'Colour 4' }).click();
   await page.getByRole('button', { name: 'Fill the part' }).click();
   expect(await page.evaluate(() => window.__sketch3d.app.doc.value.parts[0].color)).toBe('#46a758');
@@ -128,7 +128,7 @@ const partCount = (page: Page) => page.evaluate(() => window.__sketch3d.app.doc.
 
 test('Erase mode in 3D removes the tapped part, and Undo brings it back', async ({ page }) => {
   await ballWithMesh(page);
-  await page.evaluate(() => (window.__sketch3d.app.mode3d.value = 'erase'));
+  await page.getByTestId('mode-erase').click();
   await expect(page.getByTestId('gizmo')).toHaveCount(0);
   const [x, y] = await ballOnScreen(page);
   await page.mouse.click(x, y);
@@ -139,7 +139,7 @@ test('Erase mode in 3D removes the tapped part, and Undo brings it back', async 
 
 test('Erase mode: tapping empty space removes nothing', async ({ page }) => {
   await ballWithMesh(page);
-  await page.evaluate(() => (window.__sketch3d.app.mode3d.value = 'erase'));
+  await page.getByTestId('mode-erase').click();
   const r = (await page.locator('.three canvas').boundingBox())!;
   await page.mouse.click(r.x + 10, r.y + 10);
   expect(await partCount(page)).toBe(1);
