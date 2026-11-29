@@ -182,3 +182,23 @@ test('on a portrait iPad, Undo stays visible and tappable while the settings she
     expect(overlap).toBe(false);
   }
 });
+
+for (const vp of [{ width: 820, height: 1180 }, { width: 834, height: 1194 }]) {
+  test(`${vp.width}x${vp.height}: with the settings sheet open, Undo, Change the drawing and Add a part stay uncovered, and the bar is one row`, async ({ page }) => {
+    await page.setViewportSize(vp);
+    await ballIn3d(page);
+    const bar = (await page.locator('.room-3d .roombar').boundingBox())!;
+    expect(bar.height).toBeLessThan(2 * 48); // one row of buttons, not two
+    await page.getByTestId('edit-part').click();
+    await expect(page.locator('.sheet')).toBeVisible();
+    for (const id of ['undo', 'change-drawing', 'add-part']) {
+      const el = page.getByTestId(id);
+      const b = (await el.boundingBox())!;
+      const onTop = await page.evaluate(
+        ([x, y, i]) => !!document.elementFromPoint(x as number, y as number)?.closest(`[data-testid="${i}"]`),
+        [b.x + b.width / 2, b.y + b.height / 2, id] as const,
+      );
+      expect(onTop, `${id} is covered`).toBe(true);
+    }
+  });
+}
