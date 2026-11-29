@@ -136,3 +136,14 @@ test('with a keyboard, changing room puts focus on the new room\'s main button',
   await expect(page.locator('.app')).toHaveAttribute('data-room', '3d');
   await expect(page.getByTestId('add-part')).toBeFocused();
 });
+
+test('the 3D view does not redraw while the drawing room covers it, and catches up on See in 3D', async ({ page }) => {
+  await page.waitForTimeout(500); // let the empty 3D view settle
+  const before = await page.evaluate(() => window.__sketch3d.drawCount());
+  for (const dx of [-120, 0, 120]) await placeBall(page, dx, 0);
+  await page.waitForTimeout(1200); // time for the meshes to come back
+  expect(await page.evaluate(() => window.__sketch3d.drawCount())).toBe(before);
+  await page.getByTestId('see-3d').click();
+  await expect.poll(() => page.evaluate(() => window.__sketch3d.drawCount())).toBeGreaterThan(before);
+  await page.waitForFunction(() => (window.__sketch3d.latestMesh.value?.mesh.positions.length ?? 0) > 300);
+});

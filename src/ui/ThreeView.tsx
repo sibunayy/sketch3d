@@ -48,6 +48,10 @@ export function ThreeView({ store }: { store: Store }) {
   }, [store]);
 
   const shown = latestMesh.value;
+  // while the drawing room covers the 3D view, it does not draw on screen. It still takes each new mesh, so a
+  // thumbnail saved meanwhile shows the toy as it is; one frame catches up when the child comes back.
+  const covered = store.room.value !== '3d';
+  useEffect(() => viewportRef_.current?.setResting(covered), [covered]);
   const framed = useRef(false);
   useEffect(() => {
     if (!shown) return;
@@ -65,8 +69,8 @@ export function ThreeView({ store }: { store: Store }) {
   const selection = store.selection.value;
   const mode = store.mode3d.value;
   useEffect(() => {
-    editRef.current?.refresh();
-  }, [doc, selection, mode]);
+    if (!covered) editRef.current?.refresh();
+  }, [doc, selection, mode, covered]);
 
   const gizmoOn = mode === 'view' && selection.size === 1 && store.room.value === '3d'; // only when the handles can be seen
   useEffect(() => {
