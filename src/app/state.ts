@@ -13,8 +13,8 @@ export type ViewName = 'front' | 'side';
 export type Room = '3d' | 'draw';
 /** A toy with nothing in it starts on the drawing board; one with parts starts in 3D. */
 const roomFor = (d: Doc): Room => (d.parts.length === 0 ? 'draw' : '3d');
-/** What the 3D view is for right now: looking and moving parts, sculpting, or painting. */
-export type Mode3d = 'view' | 'sculpt' | 'paint';
+/** What the 3D view is for right now: looking and moving parts, sculpting, painting, or removing parts. */
+export type Mode3d = 'view' | 'sculpt' | 'paint' | 'erase';
 export interface Toast {
   id: number;
   message: string;

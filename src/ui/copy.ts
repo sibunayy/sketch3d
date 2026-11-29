@@ -99,6 +99,8 @@ export const copy = {
   modeMove: 'Move',
   modeSculpt: 'Sculpt',
   modePaint: 'Paint',
+  modeErase: 'Erase',
+  tipErase: 'Tap a part to remove it.',
   labelModes: 'What to do in 3D',
   sculptPull: 'Pull',
   sculptPush: 'Push',

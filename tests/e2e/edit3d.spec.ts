@@ -123,3 +123,25 @@ test('the Fill button colours the picked part', async ({ page }) => {
   await page.getByRole('button', { name: 'Fill the part' }).click();
   expect(await page.evaluate(() => window.__sketch3d.app.doc.value.parts[0].color)).toBe('#46a758');
 });
+
+const partCount = (page: Page) => page.evaluate(() => window.__sketch3d.app.doc.value.parts.length);
+
+test('Erase mode in 3D removes the tapped part, and Undo brings it back', async ({ page }) => {
+  await ballWithMesh(page);
+  await page.evaluate(() => (window.__sketch3d.app.mode3d.value = 'erase'));
+  await expect(page.getByTestId('gizmo')).toHaveCount(0);
+  const [x, y] = await ballOnScreen(page);
+  await page.mouse.click(x, y);
+  expect(await partCount(page)).toBe(0);
+  await page.getByTestId('undo').click();
+  expect(await partCount(page)).toBe(1);
+});
+
+test('Erase mode: tapping empty space removes nothing', async ({ page }) => {
+  await ballWithMesh(page);
+  await page.evaluate(() => (window.__sketch3d.app.mode3d.value = 'erase'));
+  const r = (await page.locator('.three canvas').boundingBox())!;
+  await page.mouse.click(r.x + 10, r.y + 10);
+  expect(await partCount(page)).toBe(1);
+  await expect(page.locator('.toast')).toHaveCount(0);
+});

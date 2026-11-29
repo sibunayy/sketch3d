@@ -1,6 +1,7 @@
 import type { Store } from './state';
-import { applyMove, applyResize, applyTurn, snapshotPart } from '../core/doc/edit';
+import { applyMove, applyResize, applyTurn, deleteParts, snapshotPart } from '../core/doc/edit';
 import type { PartSnapshot } from '../core/doc/edit';
+import { copy } from '../ui/copy';
 import { partFrame } from '../core/doc/frame';
 import { GRAB_RADIUS, SCULPT_RADIUS, makeDab } from '../core/doc/sculpt';
 import { effectiveParts } from '../core/geom/scene';
@@ -80,6 +81,7 @@ export class Edit3D implements ViewportInteraction {
   down(e: PointerEvent): boolean {
     const mode = this.store.mode3d.value;
     if (mode === 'view') return this.downView(e);
+    if (mode === 'erase') return false; // a tap removes a part; a drag turns the camera
     const hit = this.hitMesh(e);
     if (!hit) return false; // nothing under the finger: the camera turns instead
     if (mode === 'paint') {
@@ -118,9 +120,14 @@ export class Edit3D implements ViewportInteraction {
   }
 
   tap(e: PointerEvent): void {
-    if (this.store.mode3d.value === 'paint' || this.store.mode3d.value === 'sculpt') return;
+    const mode = this.store.mode3d.value;
+    if (mode === 'paint' || mode === 'sculpt') return;
     const hit = this.hitMesh(e);
     const id = hit ? this.store.doc.value.parts[hit.partIndex]?.id : undefined;
+    if (mode === 'erase') {
+      if (id && this.store.commit('Delete a part', (d) => deleteParts(d, [id]))) this.store.toast(copy.toastDeleted, { label: copy.btnUndo, run: this.store.undo });
+      return;
+    }
     if (id) this.store.select([id], e.shiftKey || this.store.multi.value);
     else if (!(e.shiftKey || this.store.multi.value)) this.store.select([]);
   }

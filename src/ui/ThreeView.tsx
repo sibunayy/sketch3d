@@ -82,7 +82,7 @@ export function ThreeView({ store }: { store: Store }) {
   // how big the toy is, so the child can see it against the limit
   const size = shown && shown.mesh.positions.length > 0 ? meshSize(shown.mesh) : null;
   const tooBig = !!size && Math.max(size.w, size.h, size.d) > BUILD_MM + 0.5;
-  const tip = mode === 'sculpt' ? copy.tipSculpt : mode === 'paint' ? copy.tipPaint : gizmoOn ? copy.tipGizmo : copy.tipPick;
+  const tip = mode === 'sculpt' ? copy.tipSculpt : mode === 'paint' ? copy.tipPaint : mode === 'erase' ? copy.tipErase : gizmoOn ? copy.tipGizmo : copy.tipPick;
 
   return (
     <div class="three-wrap">
