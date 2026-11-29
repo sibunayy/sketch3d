@@ -5,6 +5,8 @@ import type { ProjectMeta } from '../../storage/db';
 import { PRESETS } from '../../core/doc/presets';
 import { Button } from '../components/Button';
 import { copy } from '../copy';
+import { StlInput } from '../components/StlInput';
+import type { Store } from '../../app/state';
 
 function when(t: number): string {
   try {
@@ -15,10 +17,11 @@ function when(t: number): string {
 }
 
 /** The saved toys. Tap one to open it. */
-export function MyToys({ persistence, onClose }: { persistence: Persistence; onClose: () => void }) {
+export function MyToys({ store, persistence, onClose }: { store: Store; persistence: Persistence; onClose: () => void }) {
   const [items, setItems] = useState<(ProjectMeta & { url?: string })[] | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const stlInput = useRef<HTMLInputElement>(null);
 
   const refresh = async () => {
     const list = await persistence.list();
@@ -53,6 +56,8 @@ export function MyToys({ persistence, onClose }: { persistence: Persistence; onC
         />
         <Button label={copy.btnOpenFile} onClick={() => fileInput.current?.click()} />
         <Button label={copy.btnSaveFile} onClick={() => persistence.saveFile()} />
+        <Button label={copy.btnAddStl} onClick={() => stlInput.current?.click()} />
+        <StlInput store={store} inputRef={stlInput} onPicked={onClose} />
         <input
           ref={fileInput}
           type="file"

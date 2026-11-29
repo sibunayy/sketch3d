@@ -21,6 +21,11 @@ Node.js 22 or later. First time with Playwright: `npx playwright install --with-
 5. The main thread only draws. three.js renders the mesh on demand. Canvas 2D draws the Front and Side views.
 6. **Save to print** meshes at final quality, checks the model, and writes a binary STL.
 
+## The screen: two rooms
+- **3D room (home)** — `Room3d` in `src/ui/Shell.tsx`. The toy fills the screen. Tools on the left: Move (handles), Sculpt, Paint, Erase. The picked part's settings (Shape, Stretch, Turn, Melt, Colour) are in `PartPanel` on the right on landscape screens 1000 px and wider, or in a sheet behind **Edit this part** on smaller and portrait screens. **Add a part** and **Change the drawing** open the drawing room.
+- **Drawing room** — `DrawRoom` in the same file, drawn over the 3D room (which stays mounted, so WebGL is not rebuilt). Tools: Pick, Draw, Shapes, Holes, Tail or arm, Reshape, Eyes, Smile, Crease, Erase, with Front/Side tabs. **See in 3D** goes back. Size and Turn are not here; they live in the 3D room.
+- The top bar has Help, My toys (new toy, open or save a file, add an STL file) and Save to print. Undo and Redo sit bottom-left in both rooms.
+
 ## Folder map
 ```
 src/core/     Pure TypeScript. No DOM, no three.js. doc/ geom/ print/

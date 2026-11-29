@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Edit3D } from '../app/edit3d';
 import { latestMesh } from '../app/mesher';
-import type { Mode3d, Store } from '../app/state';
+import type { Store } from '../app/state';
 import { viewportRef } from '../app/viewportRef';
 import type { DabType } from '../core/doc/types';
 import type { SculptSize, SculptStrength } from '../core/doc/sculpt';
@@ -32,7 +32,7 @@ export function ThreeView({ store }: { store: Store }) {
     }
     viewportRef_.current = viewport;
     viewportRef.current = viewport;
-    editRef.current = new Edit3D(viewport, store, () => latestMesh.value?.mesh ?? null);
+    editRef.current = new Edit3D(viewport, store, () => latestMesh.value?.mesh ?? null, () => latestMesh.value?.ids ?? null);
     viewport.onContextLost(() => setLost(true));
     canvas.addEventListener('webglcontextrestored', () => setLost(false));
     const watch = new ResizeObserver(() => viewport.resize());
@@ -68,7 +68,7 @@ export function ThreeView({ store }: { store: Store }) {
     editRef.current?.refresh();
   }, [doc, selection, mode]);
 
-  const gizmoOn = mode === 'view' && selection.size === 1;
+  const gizmoOn = mode === 'view' && selection.size === 1 && store.room.value === '3d'; // only when the handles can be seen
   useEffect(() => {
     if (!gizmoOn) return;
     try {
@@ -82,26 +82,22 @@ export function ThreeView({ store }: { store: Store }) {
   // how big the toy is, so the child can see it against the limit
   const size = shown && shown.mesh.positions.length > 0 ? meshSize(shown.mesh) : null;
   const tooBig = !!size && Math.max(size.w, size.h, size.d) > BUILD_MM + 0.5;
-  const tip = mode === 'sculpt' ? copy.tipSculpt : mode === 'paint' ? copy.tipPaint : gizmoOn ? copy.tipGizmo : copy.tipPick;
+  const tip = mode === 'sculpt' ? copy.tipSculpt : mode === 'paint' ? copy.tipPaint : mode === 'erase' ? copy.tipErase : gizmoOn ? copy.tipGizmo : copy.tipPick;
 
   return (
     <div class="three-wrap">
-      <div class="pane-bar">
-        <Segmented<Mode3d>
-          label={copy.labelModes}
-          value={mode}
-          options={[
-            { value: 'view', label: copy.modeMove },
-            { value: 'sculpt', label: copy.modeSculpt },
-            { value: 'paint', label: copy.modePaint },
-          ]}
-          onChange={(m) => (store.mode3d.value = m)}
-        />
-        <div class="picker">
+      <div class="three">
+        <canvas ref={canvasRef} aria-label="3D view of your toy" />
+        {size && (
+          <div class={`sizebadge ${tooBig ? 'warn' : ''}`} data-testid="size" data-toobig={tooBig}>
+            {copy.sizeIs}: {Math.round(size.w)} × {Math.round(size.h)} × {Math.round(size.d)} mm{tooBig ? `. ${copy.sizeTooBig}` : ''}
+          </div>
+        )}
+        <div class="floatbar picker" data-testid="floatbar">
           {mode === 'sculpt' && <SculptOptions store={store} />}
           {mode === 'paint' && <PaintOptions store={store} />}
-          {mode === 'view' && (
-            <>
+          {(mode === 'view' || mode === 'erase') && (
+            <div class="camerabar" role="group" aria-label={copy.labelCamera}>
               <Button
                 label={copy.viewHome}
                 onClick={() => {
@@ -113,24 +109,16 @@ export function ThreeView({ store }: { store: Store }) {
               <Button label={copy.viewFront} onClick={() => viewportRef_.current?.setCameraPreset('front')} />
               <Button label={copy.viewSide} onClick={() => viewportRef_.current?.setCameraPreset('side')} />
               <Button label={copy.viewTop} onClick={() => viewportRef_.current?.setCameraPreset('top')} />
-            </>
+            </div>
           )}
         </div>
-      </div>
-      <div class="three">
-        <canvas ref={canvasRef} aria-label="3D view of your toy" />
-        {size && (
-          <div class={`sizebadge ${tooBig ? 'warn' : ''}`} data-testid="size" data-toobig={tooBig}>
-            {copy.sizeIs}: {Math.round(size.w)} × {Math.round(size.h)} × {Math.round(size.d)} mm{tooBig ? `. ${copy.sizeTooBig}` : ''}
-          </div>
-        )}
         {lost && (
           <button type="button" class="btn primary lost" onClick={() => viewportRef_.current?.restart()}>
             {copy.viewLost}
           </button>
         )}
       </div>
-      <p class="toolhint">
+      <p class="roomtip" data-testid="tip3d">
         {gizmoOn && <span data-testid="gizmo" data-active={editRef.current?.active ?? 'move'} />}
         {tip}
       </p>

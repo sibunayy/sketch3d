@@ -3,14 +3,16 @@
   /* colour: strong contrast, calm */
   --ink: #1b2430;
   --ink-soft: #46515e;
-  --bg: #eef1f4;
+  --bg: #eef2f7;
   --panel: #ffffff;
-  --border: #c3ccd5;
+  --border: #8a96a3; /* at least 3:1 on white, so every control's edge is easy to see */
   --accent: #2154c9;
   --accent-ink: #ffffff;
-  --accent-soft: #dbe6ff;
+  --accent-soft: #e3ebff;
   --danger: #b42318;
-  --focus: #ff9d00;
+  --focus: #1b2430; /* dark ring with a white gap: clear on white panels and on the blue buttons */
+  --line: #e3e8ee; /* quiet dividers inside a panel */
+  --stage: #f7f9fc; /* behind the 3D toy: the same as the 3D view's clear colour */
 
   /* space, on a 4 px scale */
   --s1: 4px;
@@ -21,7 +23,7 @@
   --s6: 24px;
   --s8: 32px;
 
-  --radius: 12px;
+  --radius: 14px;
   --radius-sm: 8px;
 
   /* type */
@@ -37,7 +39,7 @@
   --fast: 120ms;
   --slow: 240ms;
 
-  --shadow: 0 2px 8px rgb(27 36 48 / 18%);
+  --shadow: 0 1px 3px rgb(27 36 48 / 12%), 0 4px 12px rgb(27 36 48 / 8%);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -81,6 +83,7 @@ input {
 :focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
+  box-shadow: 0 0 0 2px #fff; /* the white gap between the control and the ring */
 }
 
 canvas {

@@ -22,7 +22,7 @@ export function gradeLevel(text: string): number {
 
 /** Names and symbols that are allowed to be capitalised in the middle of a sentence. */
 // (and the names of buttons and views that a sentence points at, and the word I)
-const NAMES = new Set(['Sketch3D', 'STL', '3D', 'I', 'Save', 'Undo', 'Melt', 'Front', 'Side', 'Draw', 'Shapes']);
+const NAMES = new Set(['Sketch3D', 'STL', '3D', 'I', 'Save', 'Undo', 'Melt', 'Front', 'Side', 'Draw', 'Shapes', 'See']);
 
 const entries = Object.entries(copy) as [string, string][];
 
@@ -87,7 +87,7 @@ describe('copy.ts: every word the child sees', () => {
   it('button labels start with a verb', () => {
     const VERBS = new Set([
       'undo', 'redo', 'save', 'draw', 'see', 'edit', 'close', 'make', 'delete', 'pick', 'reset', 'open', 'keep', 'show', 'melt',
-      'start', 'add', 'check', 'download', 'fill', 'use', 'turn', 'move', 'next', 'back', 'finish', 'skip', 'play', 'try', 'help', 'restart',
+      'start', 'add', 'check', 'download', 'fill', 'use', 'turn', 'move', 'next', 'back', 'finish', 'skip', 'play', 'try', 'help', 'restart', 'change',
     ]);
     const buttons = entries.filter(([k]) => k.startsWith('btn'));
     expect(buttons.length).toBeGreaterThan(10);

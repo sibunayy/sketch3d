@@ -5,6 +5,7 @@ import { bbox } from '../core/geom/bounds';
 import { effectiveParts } from '../core/geom/scene';
 import type { Vec2 } from '../core/geom/vec';
 import { copy } from '../ui/copy';
+import { deleteParts } from '../core/doc/edit';
 import { TAP_PX } from './gestures';
 import type { View2D, Tool } from './toolKit';
 import { dist, round1, selectedTargets, pickFirst, centreOf } from './toolKit';
@@ -82,12 +83,7 @@ export function eraseTool(store: Store): Tool {
     up(e) {
       const hit = hitTest(store.doc.value, e.view, e.at);
       if (!hit) return;
-      const ok = store.commit('Delete a part', (d) => {
-        const gone = new Set([hit]);
-        for (const p of d.parts) if (p.twinOf === hit) gone.add(p.id);
-        d.parts = d.parts.filter((p) => !gone.has(p.id));
-        d.dabs = d.dabs.filter((x) => !gone.has(x.partId));
-      });
+      const ok = store.commit('Delete a part', (d) => deleteParts(d, [hit]));
       if (ok) store.toast(copy.toastDeleted, { label: copy.btnUndo, run: store.undo });
     },
     cancel() {},

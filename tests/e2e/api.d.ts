@@ -8,6 +8,8 @@ declare global {
         doc: { value: { parts: { id: string; z: number; depthMm: number; round: number; color: string; cut: boolean; outline: number[][] }[]; grooves: unknown[]; dabs: unknown[] } };
         selection: { value: Set<string> };
         view: { value: string };
+        room: { value: string };
+        mode3d: { value: string };
         tool: { value: string };
         canUndo: { value: boolean };
         select: (ids: string[]) => void;

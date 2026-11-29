@@ -23,6 +23,7 @@ Node 22+. The full "done" gate is under "How to work" below; `DEVELOPMENT.md` ha
 ## Architecture (the parts that span several files)
 - **One store, one way in.** `src/app/state.ts` holds all app state as signals. Every change to the document goes through `commit(label, mutate)`, which validates, records undo history (`src/core/doc/history.ts`) and triggers a re-mesh. Do not mutate `doc` anywhere else, or undo and autosave will miss it.
 - **Document to screen.** `Doc` (plain data in `src/core/doc`) → `buildSceneField` (`src/core/geom/scene.ts`, combines per-part SDFs) → surface-nets mesher in a Web Worker (`src/worker/`, latest request wins, draft grid while dragging, final grid after) → `src/app/mesher.ts` puts the result in the `latestMesh` signal → `src/render/viewport.ts` draws it on demand.
+- **Two rooms.** `store.room` (`'3d' | 'draw'`) picks what `Shell.tsx` shows: the 3D room (home: Move, Sculpt, Paint, Erase, and the part panel in `panels/PartPanel.tsx`) or the drawing room over it (the Front/Side drawing tools and See in 3D). A new empty toy opens in the drawing room; a toy with parts opens in 3D (`load()` sets this). `tests/e2e/rooms.ts` has helpers to move between them.
 - **Front and Side views are not three.js.** They are Canvas 2D (`src/views2d/`), driven by Pointer Events. Tools are split across `toolKit.ts`, `drawTools.ts` and `editTools.ts`. 3D picking, gizmo and sculpt/paint live in `src/render/` and `src/app/edit3d.ts`.
 - **Persistence.** `src/storage/` autosaves to IndexedDB (`idb-keyval`) and reads/writes project files. `migrate()` in `src/core/doc/migrate.ts` must be extended whenever the `Doc` shape changes (bump `version`); `tests/fixtures/legacy-v2.json` is a real prototype save used to check it.
 - **STL import** builds a signed-distance grid in `importStl.worker.ts` using `src/core/mesh/`, so imported shapes behave like any other part.
@@ -46,7 +47,7 @@ Vite, TypeScript (strict), three.js (named imports only), Preact + @preact/signa
 
 ## UX rules for kids
 - Touch targets at least 48 px, with spacing. No hover-only features.
-- Every action is undoable. Undo/Redo is always visible (bottom-left of the drawing view). Autosave constantly. Never lose a student's work.
+- Every action is undoable. Undo/Redo is always visible (bottom-left of both rooms). Autosave constantly. Never lose a student's work.
 - Words: about a grade 3 reading level, sentence case, verb-first buttons ("Save to print", "Make a copy"), no jargon ("How thick?", not "extrusion depth"). All user-facing text lives in `src/ui/copy.ts`.
 - Errors say what happened and what to do next, and never blame the user.
 - Show progress for anything over 300 ms. Respect `prefers-reduced-motion`.
