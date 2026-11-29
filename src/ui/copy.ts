@@ -188,9 +188,9 @@ export const copy = {
   // first-run guide and help
   guideTitle: 'How to make a toy',
   guideStep1Title: 'Draw a shape',
-  guideStep1Text: 'Tap Draw, then draw a loop with your finger. Or tap Shapes to pick one.',
-  guideStep2Title: 'Pull it and turn it',
-  guideStep2Text: 'Tap a part in 3D. Drag an arrow to move it. Drag a ring to turn it.',
+  guideStep1Text: 'Draw a loop with your finger, or tap Shapes. Then tap See in 3D.',
+  guideStep2Title: 'Move it and change it',
+  guideStep2Text: 'Tap a part in 3D. Drag an arrow to move it. Use the panel to change its size or colour.',
   guideStep3Title: 'Save to print',
   guideStep3Text: 'Tap Save to print. We check your toy first, then you get a file.',
   btnNext: 'Next',

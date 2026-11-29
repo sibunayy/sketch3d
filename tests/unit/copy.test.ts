@@ -22,7 +22,7 @@ export function gradeLevel(text: string): number {
 
 /** Names and symbols that are allowed to be capitalised in the middle of a sentence. */
 // (and the names of buttons and views that a sentence points at, and the word I)
-const NAMES = new Set(['Sketch3D', 'STL', '3D', 'I', 'Save', 'Undo', 'Melt', 'Front', 'Side', 'Draw', 'Shapes']);
+const NAMES = new Set(['Sketch3D', 'STL', '3D', 'I', 'Save', 'Undo', 'Melt', 'Front', 'Side', 'Draw', 'Shapes', 'See']);
 
 const entries = Object.entries(copy) as [string, string][];
 

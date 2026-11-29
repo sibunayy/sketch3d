@@ -68,7 +68,7 @@ export function ThreeView({ store }: { store: Store }) {
     editRef.current?.refresh();
   }, [doc, selection, mode]);
 
-  const gizmoOn = mode === 'view' && selection.size === 1;
+  const gizmoOn = mode === 'view' && selection.size === 1 && store.room.value === '3d'; // only when the handles can be seen
   useEffect(() => {
     if (!gizmoOn) return;
     try {
