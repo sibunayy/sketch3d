@@ -51,7 +51,7 @@ export function PartPanel({ store }: { store: Store }) {
           </div>
         </div>
       ) : (
-        <p class="hint pp-empty">{copy.inspectorEmpty}</p>
+        <p class="hint pp-empty">{store.mode3d.value === 'erase' ? copy.tipErase : copy.inspectorEmpty}</p>
       )}
       <div class="pp-parts">
         <Layers store={store} />

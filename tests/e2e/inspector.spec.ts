@@ -202,3 +202,11 @@ for (const vp of [{ width: 820, height: 1180 }, { width: 834, height: 1194 }]) {
     }
   });
 }
+
+test('in Erase mode, the empty panel says a tap removes a part', async ({ page }) => {
+  await ballIn3d(page);
+  await page.evaluate(() => window.__sketch3d.app.select([]));
+  await page.getByTestId('mode-erase').click();
+  await expect(page.locator('.partpanel').getByText('Tap a part to remove it.')).toBeVisible();
+  await expect(page.locator('.partpanel').getByText('Tap a part to change it.')).toHaveCount(0);
+});
