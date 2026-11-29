@@ -109,7 +109,8 @@ test('opening a toy also switches Erase back to Move', async ({ page }) => {
   await page.getByTestId('mode-erase').click();
   await page.getByRole('button', { name: 'My toys' }).click();
   await page.getByRole('dialog', { name: 'My toys' }).getByRole('button', { name: 'Make a new toy' }).click();
-  expect(await page.evaluate(() => window.__sketch3d.app.mode3d.value)).toBe('view');
+  await expect(page.locator('.app')).toHaveAttribute('data-room', 'draw'); // the new toy has loaded
+  await expect.poll(() => page.evaluate(() => window.__sketch3d.app.mode3d.value)).toBe('view');
 });
 
 test('on a portrait iPad the settings sheet closes when the room changes, and does not come back by itself', async ({ page }) => {

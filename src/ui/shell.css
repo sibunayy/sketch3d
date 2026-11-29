@@ -239,8 +239,15 @@
 .partpanel {
   display: none;
 }
+/* Edit this part floats at the bottom right of the 3D picture, so the bottom bar only needs room for two buttons */
 .editpart {
-  display: contents;
+  position: absolute;
+  right: var(--s3);
+  bottom: var(--s3);
+}
+.editpart .btn {
+  white-space: nowrap;
+  box-shadow: var(--shadow);
 }
 @media (min-width: 1000px) and (orientation: landscape) {
   .room-3d {

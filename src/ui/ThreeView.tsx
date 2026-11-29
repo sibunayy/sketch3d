@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Edit3D } from '../app/edit3d';
 import { latestMesh } from '../app/mesher';
@@ -13,8 +14,8 @@ import { Segmented } from './components/Segmented';
 import { PALETTE } from '../core/doc/partOps';
 import { copy } from './copy';
 
-/** The 3D picture of the toy, with the tools for moving, sculpting and painting it. */
-export function ThreeView({ store }: { store: Store }) {
+/** The 3D picture of the toy, with the tools for moving, sculpting and painting it. `children` float over the picture. */
+export function ThreeView({ store, children }: { store: Store; children?: ComponentChildren }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const viewportRef_ = useRef<Viewport | null>(null);
   const editRef = useRef<Edit3D | null>(null);
@@ -116,6 +117,7 @@ export function ThreeView({ store }: { store: Store }) {
             </div>
           )}
         </div>
+        {children}
         {lost && (
           <button type="button" class="btn primary lost" onClick={() => viewportRef_.current?.restart()}>
             {copy.viewLost}

@@ -186,7 +186,10 @@ test('on a portrait iPad, Undo stays visible and tappable while the settings she
 for (const vp of [{ width: 820, height: 1180 }, { width: 834, height: 1194 }]) {
   test(`${vp.width}x${vp.height}: with the settings sheet open, Undo, Change the drawing and Add a part stay uncovered, and the bar is one row`, async ({ page }) => {
     await page.setViewportSize(vp);
+    // a wide font, like the ones some machines fall back to, so the bar must fit with room to spare
+    await page.addStyleTag({ content: "* { font-family: 'DejaVu Sans', sans-serif !important; }" });
     await ballIn3d(page);
+    await expect(page.getByTestId('edit-part')).toBeVisible();
     const bar = (await page.locator('.room-3d .roombar').boundingBox())!;
     expect(bar.height).toBeLessThan(2 * 48); // one row of buttons, not two
     await page.getByTestId('edit-part').click();

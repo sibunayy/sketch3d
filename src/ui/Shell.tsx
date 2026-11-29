@@ -155,7 +155,12 @@ function Room3d({ store, hidden, onEditPart }: { store: Store; hidden: boolean; 
         ))}
       </nav>
       <main class="stage pane-3d" aria-label="3D view">
-        <ThreeView store={store} />
+        <ThreeView store={store}>
+          {/* where the side panel is hidden (portrait and smaller screens), the settings open from here */}
+          <span class="editpart">
+            <Button label={copy.btnEditPart} onClick={onEditPart} testId="edit-part" />
+          </span>
+        </ThreeView>
         <div class="roombar">
           <span class="spacer" />
           <Button
@@ -177,9 +182,6 @@ function Room3d({ store, hidden, onEditPart }: { store: Store; hidden: boolean; 
               store.room.value = 'draw';
             }}
           />
-          <span class="editpart">
-            <Button label={copy.btnEditPart} onClick={onEditPart} testId="edit-part" />
-          </span>
         </div>
       </main>
       <PartPanel store={store} />
