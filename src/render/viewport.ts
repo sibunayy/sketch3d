@@ -66,7 +66,7 @@ export class Viewport {
   constructor(private readonly canvas: HTMLCanvasElement, opts: ViewportOptions = {}) {
     this.renderer = new WebGLRenderer({ canvas, antialias: opts.antialias ?? true, alpha: false });
     this.renderer.autoClear = false;
-    this.renderer.setClearColor(new Color('#eef1f4'));
+    this.renderer.setClearColor(new Color('#f7f9fc')); // matches --stage in tokens.css
     this.loseExtension = this.renderer.getContext().getExtension('WEBGL_lose_context');
 
     this.scene.add(new AmbientLight('#ffffff', 1.1));
@@ -75,7 +75,7 @@ export class Viewport {
     this.scene.add(sun);
 
     // the build plate: the biggest a toy may be, in squares of 10 mm
-    const plate = new GridHelper(BUILD_MM, BUILD_MM / 10, 0x9aa5b1, 0xc9d1d9);
+    const plate = new GridHelper(BUILD_MM, BUILD_MM / 10, 0x7aa2e3, 0xc8d8f2); // soft blue, like a build plate
     this.scene.add(plate);
 
     this.toy = new Mesh(new BufferGeometry(), toyMaterial());
@@ -235,7 +235,7 @@ export class Viewport {
     gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
     const seen = new Set<number>();
     let non = 0;
-    const bg = [0xee, 0xf1, 0xf4];
+    const bg = [0xf7, 0xf9, 0xfc]; // the clear colour
     for (let i = 0; i < px.length; i += 4) {
       seen.add((px[i] << 16) | (px[i + 1] << 8) | px[i + 2]);
       if (Math.abs(px[i] - bg[0]) > 6 || Math.abs(px[i + 1] - bg[1]) > 6 || Math.abs(px[i + 2] - bg[2]) > 6) non++;

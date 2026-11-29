@@ -182,3 +182,27 @@ for (const vp of VIEWPORTS) {
     expect(overflowY).toBeLessThanOrEqual(0);
   });
 }
+
+test('focus ring and control edges meet 3:1 contrast against the panels', async ({ page }) => {
+  await page.goto('/');
+  const ratios = await page.evaluate(() => {
+    const css = getComputedStyle(document.documentElement);
+    const hex = (name: string) => css.getPropertyValue(name).trim();
+    const lum = (h: string) => {
+      const n = parseInt(h.slice(1), 16);
+      const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+        const c = v / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+    };
+    const ratio = (a: string, b: string) => {
+      const [x, y] = [lum(hex(a)), lum(hex(b))].sort((p, q) => q - p);
+      return (x + 0.05) / (y + 0.05);
+    };
+    return { focusOnPanel: ratio('--focus', '--panel'), focusOnBg: ratio('--focus', '--bg'), borderOnPanel: ratio('--border', '--panel') };
+  });
+  expect(ratios.focusOnPanel).toBeGreaterThanOrEqual(3);
+  expect(ratios.focusOnBg).toBeGreaterThanOrEqual(3);
+  expect(ratios.borderOnPanel).toBeGreaterThanOrEqual(3);
+});
