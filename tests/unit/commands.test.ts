@@ -152,8 +152,8 @@ describe('tool and view', () => {
     expect(s.tool.value).toBe('select');
     expect(s.view.value).toBe('front');
     s.tool.value = 'draw';
-    s.view.value = '3d';
-    expect([s.tool.value, s.view.value]).toEqual(['draw', '3d']);
+    s.view.value = 'side';
+    expect([s.tool.value, s.view.value]).toEqual(['draw', 'side']);
   });
 });
 

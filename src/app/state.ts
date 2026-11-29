@@ -7,7 +7,12 @@ import type { DabType } from '../core/doc/types';
 import type { SculptSize, SculptStrength } from '../core/doc/sculpt';
 import { copy } from '../ui/copy';
 
-export type ViewName = 'front' | 'side' | '3d';
+/** Which tab the drawing room shows. */
+export type ViewName = 'front' | 'side';
+/** Which room is on screen: the 3D toy (home) or the drawing board. */
+export type Room = '3d' | 'draw';
+/** A toy with nothing in it starts on the drawing board; one with parts starts in 3D. */
+const roomFor = (d: Doc): Room => (d.parts.length === 0 ? 'draw' : '3d');
 /** What the 3D view is for right now: looking and moving parts, sculpting, or painting. */
 export type Mode3d = 'view' | 'sculpt' | 'paint';
 export interface Toast {
@@ -29,6 +34,7 @@ export function createStore(initial: Doc = createDoc()) {
   const selection = signal<ReadonlySet<string>>(new Set());
   const tool = signal<string>('select');
   const view = signal<ViewName>('front');
+  const room = signal<Room>(roomFor(initial));
   const toasts = signal<Toast[]>([]);
   /** The Multi button: while on, tapping parts adds them to the selection. */
   const multi = signal(false);
@@ -174,6 +180,7 @@ export function createStore(initial: Doc = createDoc()) {
     const clean = validateDoc(d);
     doc.value = clean;
     selection.value = new Set();
+    room.value = roomFor(clean);
     history = new History(clean, MAX_STEPS);
     selections = [[]];
     index = 0;
@@ -185,6 +192,7 @@ export function createStore(initial: Doc = createDoc()) {
     selection,
     tool,
     view,
+    room,
     toasts,
     multi,
     mode3d,

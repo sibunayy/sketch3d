@@ -77,7 +77,7 @@ export function Shell({ store, persistence }: { store: Store; persistence: Persi
   const [printOpen, setPrintOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(shouldShowGuide);
   const status = persistence?.status.value ?? 'saving';
-  const showing3d = view === '3d';
+  const showing3d = store.room.value === '3d';
 
   return (
     <div class="app" data-view={view}>
@@ -162,7 +162,7 @@ export function Shell({ store, persistence }: { store: Store; persistence: Persi
               { value: 'draw', label: copy.btnDraw },
               { value: '3d', label: copy.btnSee3d },
             ]}
-            onChange={(v) => (store.view.value = v === '3d' ? '3d' : 'front')}
+            onChange={(v) => (store.room.value = v === '3d' ? '3d' : 'draw')}
           />
         </div>
         <Button label={copy.btnEditPart} onClick={() => setSheetOpen(true)} />
