@@ -32,7 +32,7 @@ export function ThreeView({ store }: { store: Store }) {
     }
     viewportRef_.current = viewport;
     viewportRef.current = viewport;
-    editRef.current = new Edit3D(viewport, store, () => latestMesh.value?.mesh ?? null);
+    editRef.current = new Edit3D(viewport, store, () => latestMesh.value?.mesh ?? null, () => latestMesh.value?.ids ?? null);
     viewport.onContextLost(() => setLost(true));
     canvas.addEventListener('webglcontextrestored', () => setLost(false));
     const watch = new ResizeObserver(() => viewport.resize());

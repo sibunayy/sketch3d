@@ -160,3 +160,25 @@ test('the toy keeps its size whichever group is open', async ({ page }) => {
   }
   expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
 });
+
+test('on a portrait iPad, Undo stays visible and tappable while the settings sheet is open', async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await ballIn3d(page);
+  await page.getByTestId('edit-part').click();
+  await expect(page.locator('.sheet')).toBeVisible();
+  const undo = page.getByTestId('undo');
+  await expect(undo).toBeVisible();
+  const b = (await undo.boundingBox())!;
+  const onTop = await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('[data-testid="undo"]'), [b.x + b.width / 2, b.y + b.height / 2]);
+  expect(onTop).toBe(true);
+  // and nothing in the sheet hides under it
+  // buttons as far as they show inside the sheet (it scrolls)
+  const sheetButtons = await page.locator('.sheet button').evaluateAll((els) => {
+    const s = els[0].closest('.sheet')!.getBoundingClientRect();
+    return els.map((e) => e.getBoundingClientRect()).map((r) => [Math.max(r.left, s.left), Math.max(r.top, s.top), Math.min(r.right, s.right), Math.min(r.bottom, s.bottom)]);
+  });
+  for (const [l, t, r, bt] of sheetButtons) {
+    const overlap = Math.min(r, b.x + b.width) - Math.max(l, b.x) > 0 && Math.min(bt, b.y + b.height) - Math.max(t, b.y) > 0;
+    expect(overlap).toBe(false);
+  }
+});

@@ -38,6 +38,8 @@ export class Edit3D implements ViewportInteraction {
     private readonly viewport: Viewport,
     private readonly store: Store,
     private readonly getMesh: () => MeshData | null,
+    /** The id of each part in the mesh on screen, in mesh order. Without it, the document's order is used. */
+    private readonly getIds: () => readonly string[] | null = () => null,
   ) {
     viewport.overlay.add(this.gizmo.group);
     viewport.interaction = this;
@@ -125,7 +127,9 @@ export class Edit3D implements ViewportInteraction {
     const hit = this.hitMesh(e);
     const id = hit ? this.store.doc.value.parts[hit.partIndex]?.id : undefined;
     if (mode === 'erase') {
-      if (id && this.store.commit('Delete a part', (d) => deleteParts(d, [id]))) this.store.toast(copy.toastDeleted, { label: copy.btnUndo, run: this.store.undo });
+      // erasing goes by the part the child can see, not by its place in the list, which the last erase may have changed
+      const seen = hit ? this.getIds()?.[hit.partIndex] ?? id : undefined;
+      if (seen && this.store.doc.value.parts.some((p) => p.id === seen) && this.store.commit('Delete a part', (d) => deleteParts(d, [seen]))) this.store.toast(copy.toastDeleted, { label: copy.btnUndo, run: this.store.undo });
       return;
     }
     if (id) this.store.select([id], e.shiftKey || this.store.multi.value);

@@ -182,6 +182,7 @@ export function createStore(initial: Doc = createDoc()) {
     selection.value = new Set();
     room.value = roomFor(clean);
     tool.value = clean.parts.length === 0 ? 'draw' : 'select';
+    mode3d.value = 'view';
     history = new History(clean, MAX_STEPS);
     selections = [[]];
     index = 0;

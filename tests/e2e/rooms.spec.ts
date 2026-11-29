@@ -92,3 +92,35 @@ test('undoing the picked part away while drawing, then See in 3D, shows the empt
   await expect(page.locator('.partpanel').getByText('Tap a part to change it.')).toBeVisible();
   await expect(page.getByTestId('change-drawing')).toBeDisabled();
 });
+
+test('Erase switches back to Move after drawing, so tapping the new part picks it instead of removing it', async ({ page }) => {
+  await placeBall(page);
+  await to3d(page);
+  await page.getByTestId('mode-erase').click();
+  await page.getByTestId('add-part').click();
+  await placeBall(page, 120, 0);
+  await to3d(page);
+  expect(await page.evaluate(() => window.__sketch3d.app.mode3d.value)).toBe('view');
+});
+
+test('opening a toy also switches Erase back to Move', async ({ page }) => {
+  await placeBall(page);
+  await to3d(page);
+  await page.getByTestId('mode-erase').click();
+  await page.getByRole('button', { name: 'My toys' }).click();
+  await page.getByRole('dialog', { name: 'My toys' }).getByRole('button', { name: 'Make a new toy' }).click();
+  expect(await page.evaluate(() => window.__sketch3d.app.mode3d.value)).toBe('view');
+});
+
+test('on a portrait iPad the settings sheet closes when the room changes, and does not come back by itself', async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await placeBall(page);
+  await to3d(page);
+  await page.getByTestId('edit-part').click();
+  await expect(page.locator('.sheet')).toBeVisible();
+  await page.getByRole('button', { name: 'My toys' }).click();
+  await page.getByRole('dialog', { name: 'My toys' }).getByRole('button', { name: 'Make a new toy' }).click(); // opens the drawing room
+  await expect(page.locator('.app')).toHaveAttribute('data-room', 'draw');
+  await page.getByTestId('see-3d').click();
+  await expect(page.locator('.sheet')).toHaveCount(0);
+});

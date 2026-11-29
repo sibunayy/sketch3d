@@ -79,6 +79,7 @@ export function Shell({ store, persistence }: { store: Store; persistence: Persi
   const stlInput = useRef<HTMLInputElement>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   useEffect(() => watchScrollFade(), []);
+  useEffect(() => setSheetOpen(false), [room]); // the sheet belongs to the moment it was opened, not to the next visit
   const [toysOpen, setToysOpen] = useState(false);
   const [printOpen, setPrintOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(shouldShowGuide);
@@ -209,6 +210,7 @@ function DrawRoom({ store }: { store: Store }) {
             testId="see-3d"
             onClick={() => {
               store.tool.value = 'select';
+              store.mode3d.value = 'view'; // back to Move, so a tap on the new part picks it (Erase would remove it)
               store.room.value = '3d';
             }}
           />

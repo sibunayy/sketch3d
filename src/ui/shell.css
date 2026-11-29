@@ -207,7 +207,14 @@
   bottom: calc(var(--s3) + var(--s2) + env(safe-area-inset-bottom));
   display: flex;
   gap: var(--s2);
-  z-index: 5;
+  z-index: 25; /* above the settings sheet, below My toys and the guide */
+}
+/* the settings sheet stops above the strip where Undo and Redo sit, so nothing in it hides under them */
+.app .sheet {
+  bottom: calc(var(--target) + 48px + env(safe-area-inset-bottom));
+  max-height: calc(60dvh - var(--target) - 48px);
+  border-radius: var(--radius);
+  margin: 0 var(--s3);
 }
 .room-draw ~ .history {
   left: calc(var(--s3) + 2 * 84px + var(--s1) + 2 * var(--s2) + var(--s3) + var(--s2));

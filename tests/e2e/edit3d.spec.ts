@@ -145,3 +145,31 @@ test('Erase mode: tapping empty space removes nothing', async ({ page }) => {
   expect(await partCount(page)).toBe(1);
   await expect(page.locator('.toast')).toHaveCount(0);
 });
+
+test('two quick Erase taps remove the two parts tapped, even before the 3D picture catches up', async ({ page }) => {
+  for (const dx of [-210, -70, 70, 210]) await placeBall(page, dx, 0);
+  await to3d(page);
+  await page.waitForFunction(() => (window.__sketch3d.latestMesh.value?.mesh.positions.length ?? 0) > 1200);
+  await page.waitForTimeout(800); // the finer mesh, with all four balls
+  await page.getByRole('button', { name: 'Whole toy' }).click(); // all four balls on screen
+  await page.getByTestId('mode-erase').click();
+  const at = await page.evaluate(() =>
+    window.__sketch3d.app.doc.value.parts.map((p) => {
+      const xs = p.outline.map((q) => q[0]);
+      const ys = p.outline.map((q) => q[1]);
+      return window.__sketch3d.screenOf([(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2, p.z])!;
+    }),
+  );
+  // hold the 3D picture still, as a slow Chromebook would while it makes the new one
+  await page.evaluate(() => {
+    const m = window.__sketch3d.latestMesh;
+    const held = m.value;
+    Object.defineProperty(m, 'value', { get: () => held, set: () => {}, configurable: true });
+  });
+  const r = (await page.locator('.three canvas').boundingBox())!;
+  for (const [x, y] of at) expect(x > r.x && x < r.x + r.width && y > r.y && y < r.y + r.height).toBe(true);
+  await page.mouse.click(at[1][0], at[1][1]);
+  await page.mouse.click(at[2][0], at[2][1]);
+  const names = await page.evaluate(() => window.__sketch3d.app.doc.value.parts.map((p) => (p as unknown as { name: string }).name));
+  expect(names).toEqual(['Circle 1', 'Circle 4']);
+});
