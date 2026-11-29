@@ -60,10 +60,11 @@ test('the one-time tip about the handles appears once, the first time a part is 
   await page.getByTestId('see-3d').click();
   await expect(page.locator('.toast', { hasText: 'Drag an arrow to move' })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('sketch3d.tip.gizmo'))).toBe('1');
+  await expect(page.getByTestId('savestatus')).toHaveText('Saved', { timeout: 8000 }); // the ball must be saved before the reload
 
   await page.reload();
   await page.waitForFunction(() => !!window.__sketch3d);
-  await expect(page.locator('.app')).toHaveAttribute('data-room', '3d');
+  await expect(page.locator('.app')).toHaveAttribute('data-room', '3d', { timeout: 8000 });
   await page.evaluate(() => window.__sketch3d.app.select([]));
   const id = await page.evaluate(() => window.__sketch3d.app.doc.value.parts[0].id);
   await page.evaluate((i) => window.__sketch3d.app.select([i]), id); // picks the saved ball again
