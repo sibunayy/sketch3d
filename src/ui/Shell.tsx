@@ -80,6 +80,18 @@ export function Shell({ store, persistence }: { store: Store; persistence: Persi
   const [sheetOpen, setSheetOpen] = useState(false);
   useEffect(() => watchScrollFade(), []);
   useEffect(() => setSheetOpen(false), [room]); // the sheet belongs to the moment it was opened, not to the next visit
+  // when the room changes, the button that had focus is gone or hidden: give focus to the new room's main button,
+  // so keyboard and screen-reader users are not dropped at the top of the page
+  const firstRoom = useRef(true);
+  useEffect(() => {
+    if (firstRoom.current) {
+      firstRoom.current = false;
+      return;
+    }
+    const active = document.activeElement;
+    const lost = !active || active === document.body || !active.isConnected || !!active.closest('[inert]');
+    if (lost) document.querySelector<HTMLElement>(room === 'draw' ? '[data-testid="see-3d"]' : '[data-testid="add-part"]')?.focus();
+  }, [room]);
   const [toysOpen, setToysOpen] = useState(false);
   const [printOpen, setPrintOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(shouldShowGuide);

@@ -124,3 +124,15 @@ test('on a portrait iPad the settings sheet closes when the room changes, and do
   await page.getByTestId('see-3d').click();
   await expect(page.locator('.sheet')).toHaveCount(0);
 });
+
+test('with a keyboard, changing room puts focus on the new room\'s main button', async ({ page }) => {
+  await placeBall(page);
+  await to3d(page);
+  await page.getByTestId('add-part').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.app')).toHaveAttribute('data-room', 'draw');
+  await expect(page.getByTestId('see-3d')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.app')).toHaveAttribute('data-room', '3d');
+  await expect(page.getByTestId('add-part')).toBeFocused();
+});
