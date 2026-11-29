@@ -59,6 +59,10 @@ export class Viewport {
   private readonly pointers = new Map<number, { x: number; y: number }>();
   private lastPinch = 0;
   private lost = false;
+  /** How many frames have been drawn on screen (not counting thumbnails). Used by tests to check the view rests. */
+  draws = 0;
+  private resting = false;
+  private missed = false;
   /** Kept from when the context was healthy: a lost context will not hand out extensions. */
   private readonly loseExtension: { restoreContext(): void } | null;
   private readonly cleanups: (() => void)[] = [];
@@ -85,7 +89,13 @@ export class Viewport {
     this.ghost.frustumCulled = false;
     this.scene.add(this.toy, this.ghost);
 
-    this.frames = new FrameScheduler((cb) => requestAnimationFrame(cb), () => this.draw());
+    this.frames = new FrameScheduler(
+      (cb) => requestAnimationFrame(cb),
+      () => {
+        this.draws++;
+        this.draw();
+      },
+    );
 
     canvas.style.touchAction = 'none';
     this.listen(canvas, 'webglcontextlost', (e) => {
@@ -153,7 +163,20 @@ export class Viewport {
   }
 
   requestRender(): void {
+    if (this.resting) {
+      this.missed = true; // drawn when the view shows again
+      return;
+    }
     this.frames.request();
+  }
+
+  /** While resting (covered by another screen), the view draws nothing; one frame catches up when it shows again. */
+  setResting(resting: boolean): void {
+    this.resting = resting;
+    if (!resting && this.missed) {
+      this.missed = false;
+      this.frames.request();
+    }
   }
 
   /** Match the canvas to its size on the page. Call when the page layout changes. */

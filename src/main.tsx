@@ -11,11 +11,21 @@ import './ui/shell.css';
 
 const root = document.getElementById('app');
 if (root) {
-  const show = (persistence: Persistence | null) => render(<Shell store={app} persistence={persistence} />, root);
-  show(null);
+  const show = (persistence: Persistence | null, starting = false) => render(<Shell store={app} persistence={persistence} starting={starting} />, root);
+  show(null, true); // the top bar shows at once; the rooms wait for the saved toy, so the wrong room never flashes up
   startMesher(app);
   if (import.meta.env.PROD) setupOffline(app); // not in development, where there is no service worker
-  // bring back the last toy and start saving; the screen is already up while this happens
-  startPersistence(app).then(show, () => show(null));
-  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__sketch3d = { app, latestMesh, screenOf: (p: [number, number, number]) => viewportRef.current?.screenOf(p) ?? null, cameraDistance: () => viewportRef.current?.camera.distance ?? 0 }; // lets the browser tests look inside
+  let settled = false;
+  const ready = (persistence: Persistence | null) => {
+    show(persistence);
+    if (settled) return;
+    settled = true;
+    if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__sketch3d = { app, latestMesh, screenOf: (p: [number, number, number]) => viewportRef.current?.screenOf(p) ?? null, cameraDistance: () => viewportRef.current?.camera.distance ?? 0, drawCount: () => viewportRef.current?.draws ?? 0 }; // lets the browser tests look inside, once the app is ready
+  };
+  // bring back the last toy and start saving
+  startPersistence(app).then(ready, () => ready(null));
+  // if storage is very slow, show the app anyway after 2 seconds; the toy still appears when it arrives
+  setTimeout(() => {
+    if (!settled) ready(null);
+  }, 2000);
 }

@@ -16,6 +16,7 @@ declare global {
       };
       screenOf: (p: [number, number, number]) => [number, number] | null;
       cameraDistance: () => number;
+      drawCount: () => number;
       latestMesh: { value: { mesh: { positions: Float32Array } } | null };
     };
   }

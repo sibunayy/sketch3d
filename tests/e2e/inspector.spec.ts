@@ -182,3 +182,34 @@ test('on a portrait iPad, Undo stays visible and tappable while the settings she
     expect(overlap).toBe(false);
   }
 });
+
+for (const vp of [{ width: 820, height: 1180 }, { width: 834, height: 1194 }]) {
+  test(`${vp.width}x${vp.height}: with the settings sheet open, Undo, Change the drawing and Add a part stay uncovered, and the bar is one row`, async ({ page }) => {
+    await page.setViewportSize(vp);
+    // a wide font, like the ones some machines fall back to, so the bar must fit with room to spare
+    await page.addStyleTag({ content: "* { font-family: 'DejaVu Sans', sans-serif !important; }" });
+    await ballIn3d(page);
+    await expect(page.getByTestId('edit-part')).toBeVisible();
+    const bar = (await page.locator('.room-3d .roombar').boundingBox())!;
+    expect(bar.height).toBeLessThan(2 * 48); // one row of buttons, not two
+    await page.getByTestId('edit-part').click();
+    await expect(page.locator('.sheet')).toBeVisible();
+    for (const id of ['undo', 'change-drawing', 'add-part']) {
+      const el = page.getByTestId(id);
+      const b = (await el.boundingBox())!;
+      const onTop = await page.evaluate(
+        ([x, y, i]) => !!document.elementFromPoint(x as number, y as number)?.closest(`[data-testid="${i}"]`),
+        [b.x + b.width / 2, b.y + b.height / 2, id] as const,
+      );
+      expect(onTop, `${id} is covered`).toBe(true);
+    }
+  });
+}
+
+test('in Erase mode, the empty panel says a tap removes a part', async ({ page }) => {
+  await ballIn3d(page);
+  await page.evaluate(() => window.__sketch3d.app.select([]));
+  await page.getByTestId('mode-erase').click();
+  await expect(page.locator('.partpanel').getByText('Tap a part to remove it.')).toBeVisible();
+  await expect(page.locator('.partpanel').getByText('Tap a part to change it.')).toHaveCount(0);
+});

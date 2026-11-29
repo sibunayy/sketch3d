@@ -176,3 +176,30 @@ test('two quick Erase taps remove the two parts tapped, even before the 3D pictu
   const names = await page.evaluate(() => window.__sketch3d.app.doc.value.parts.map((p) => (p as unknown as { name: string }).name));
   expect(names).toEqual(['Circle 1', 'Circle 4']);
 });
+
+test('erasing an eye in 3D removes its mirrored twin too, and Undo brings both back', async ({ page }) => {
+  await placeBall(page);
+  // eyes placed off the middle come as a mirrored pair
+  await page.getByTestId('tool-eyes').click();
+  const b = (await page.getByTestId('canvas-front').boundingBox())!;
+  await page.mouse.click(b.x + b.width / 2 + 25, b.y + b.height / 2 - 20);
+  const ids = await page.evaluate(() => window.__sketch3d.app.doc.value.parts.map((p) => [p.id, (p as unknown as { twinOf?: string }).twinOf ?? '']));
+  expect(ids).toHaveLength(3);
+  const eyeId = ids.find(([id]) => ids.some(([, twin]) => twin === id))?.[0]; // the eye the other one mirrors
+  expect(eyeId).toBeTruthy();
+  await to3d(page);
+  await page.waitForFunction(() => (window.__sketch3d.latestMesh.value?.mesh.positions.length ?? 0) > 300);
+  await page.getByRole('button', { name: 'From front', exact: true }).click();
+  await page.waitForTimeout(800); // the finer mesh, with the eyes
+  await page.getByTestId('mode-erase').click();
+  const at = await page.evaluate((id) => {
+    const p = window.__sketch3d.app.doc.value.parts.find((q) => q.id === id)!;
+    const xs = p.outline.map((q) => q[0]);
+    const ys = p.outline.map((q) => q[1]);
+    return window.__sketch3d.screenOf([(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2, p.z + p.depthMm / 2])!;
+  }, eyeId);
+  await page.mouse.click(at[0], at[1]);
+  expect(await partCount(page)).toBe(1); // the eye and its twin are both gone; the ball stays
+  await page.getByTestId('undo').click();
+  expect(await partCount(page)).toBe(3);
+});

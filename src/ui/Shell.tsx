@@ -73,20 +73,34 @@ function Picker({ store }: { store: Store }) {
 /**
  * The whole screen: a short top bar and two rooms. The 3D room (home) shows the toy, big, with its tools and the
  * picked part's settings. The drawing room opens over it to draw or change a part's flat shape.
+ * While `starting`, the saved toy is still loading, so the rooms stay hidden: a returning child never sees the
+ * empty drawing board flash up before their toy.
  */
-export function Shell({ store, persistence }: { store: Store; persistence: Persistence | null }) {
+export function Shell({ store, persistence, starting = false }: { store: Store; persistence: Persistence | null; starting?: boolean }) {
   const room = store.room.value;
   const stlInput = useRef<HTMLInputElement>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   useEffect(() => watchScrollFade(), []);
   useEffect(() => setSheetOpen(false), [room]); // the sheet belongs to the moment it was opened, not to the next visit
+  // when the room changes, the button that had focus is gone or hidden: give focus to the new room's main button,
+  // so keyboard and screen-reader users are not dropped at the top of the page
+  const firstRoom = useRef(true);
+  useEffect(() => {
+    if (firstRoom.current) {
+      firstRoom.current = false;
+      return;
+    }
+    const active = document.activeElement;
+    const lost = !active || active === document.body || !active.isConnected || !!active.closest('[inert]');
+    if (lost) document.querySelector<HTMLElement>(room === 'draw' ? '[data-testid="see-3d"]' : '[data-testid="add-part"]')?.focus();
+  }, [room]);
   const [toysOpen, setToysOpen] = useState(false);
   const [printOpen, setPrintOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(shouldShowGuide);
   const status = persistence?.status.value ?? 'saving';
 
   return (
-    <div class="app" data-room={room}>
+    <div class="app" data-room={room} data-starting={starting || undefined}>
       <header class="topbar">
         <img src={`${import.meta.env.BASE_URL}icons/logo.webp`} alt="" width={40} height={40} />
         <h1>{copy.appName}</h1>
@@ -141,7 +155,12 @@ function Room3d({ store, hidden, onEditPart }: { store: Store; hidden: boolean; 
         ))}
       </nav>
       <main class="stage pane-3d" aria-label="3D view">
-        <ThreeView store={store} />
+        <ThreeView store={store}>
+          {/* where the side panel is hidden (portrait and smaller screens), the settings open from here */}
+          <span class="editpart">
+            <Button label={copy.btnEditPart} onClick={onEditPart} testId="edit-part" />
+          </span>
+        </ThreeView>
         <div class="roombar">
           <span class="spacer" />
           <Button
@@ -163,9 +182,6 @@ function Room3d({ store, hidden, onEditPart }: { store: Store; hidden: boolean; 
               store.room.value = 'draw';
             }}
           />
-          <span class="editpart">
-            <Button label={copy.btnEditPart} onClick={onEditPart} testId="edit-part" />
-          </span>
         </div>
       </main>
       <PartPanel store={store} />

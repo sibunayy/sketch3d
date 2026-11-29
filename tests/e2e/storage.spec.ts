@@ -146,3 +146,28 @@ test('a toy saved to a file opens again from that file, and a wrong file gets a 
   await expect(page.getByText("That file isn't a Sketch3D toy.")).toBeVisible();
   expect(await parts(page)).toBe(2); // nothing was lost
 });
+
+test('a returning child goes straight to their toy in 3D, with no flash of the drawing board first', async ({ page }) => {
+  await open(page);
+  await placeBall(page);
+  await saved(page);
+
+  // from the very first paint, note every room the app shows while the rooms are visible
+  await page.addInitScript(() => {
+    const seen: string[] = [];
+    (window as unknown as { __rooms: string[] }).__rooms = seen;
+    const note = () => {
+      const app = document.querySelector('.app');
+      if (!app) return;
+      const room = app.getAttribute('data-room') ?? '';
+      const label = app.hasAttribute('data-starting') ? `${room} (hidden)` : room;
+      if (seen[seen.length - 1] !== label) seen.push(label);
+    };
+    new MutationObserver(note).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-room', 'data-starting'] });
+  });
+  await page.reload();
+  await expect(page.locator('.app')).toHaveAttribute('data-room', '3d', { timeout: 8000 });
+  await expect(page.locator('.app')).not.toHaveAttribute('data-starting', /.*/);
+  const rooms = await page.evaluate(() => (window as unknown as { __rooms: string[] }).__rooms);
+  expect(rooms.filter((r) => !r.endsWith('(hidden)'))).toEqual(['3d']);
+});

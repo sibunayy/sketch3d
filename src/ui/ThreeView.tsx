@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Edit3D } from '../app/edit3d';
 import { latestMesh } from '../app/mesher';
@@ -13,8 +14,8 @@ import { Segmented } from './components/Segmented';
 import { PALETTE } from '../core/doc/partOps';
 import { copy } from './copy';
 
-/** The 3D picture of the toy, with the tools for moving, sculpting and painting it. */
-export function ThreeView({ store }: { store: Store }) {
+/** The 3D picture of the toy, with the tools for moving, sculpting and painting it. `children` float over the picture. */
+export function ThreeView({ store, children }: { store: Store; children?: ComponentChildren }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const viewportRef_ = useRef<Viewport | null>(null);
   const editRef = useRef<Edit3D | null>(null);
@@ -48,6 +49,10 @@ export function ThreeView({ store }: { store: Store }) {
   }, [store]);
 
   const shown = latestMesh.value;
+  // while the drawing room covers the 3D view, it does not draw on screen. It still takes each new mesh, so a
+  // thumbnail saved meanwhile shows the toy as it is; one frame catches up when the child comes back.
+  const covered = store.room.value !== '3d';
+  useEffect(() => viewportRef_.current?.setResting(covered), [covered]);
   const framed = useRef(false);
   useEffect(() => {
     if (!shown) return;
@@ -65,8 +70,8 @@ export function ThreeView({ store }: { store: Store }) {
   const selection = store.selection.value;
   const mode = store.mode3d.value;
   useEffect(() => {
-    editRef.current?.refresh();
-  }, [doc, selection, mode]);
+    if (!covered) editRef.current?.refresh();
+  }, [doc, selection, mode, covered]);
 
   const gizmoOn = mode === 'view' && selection.size === 1 && store.room.value === '3d'; // only when the handles can be seen
   useEffect(() => {
@@ -112,6 +117,7 @@ export function ThreeView({ store }: { store: Store }) {
             </div>
           )}
         </div>
+        {children}
         {lost && (
           <button type="button" class="btn primary lost" onClick={() => viewportRef_.current?.restart()}>
             {copy.viewLost}
