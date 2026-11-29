@@ -3,7 +3,7 @@
   height: 100dvh;
   display: grid;
   grid-template-rows: auto auto 1fr auto;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-areas: 'top' 'rail' 'stage' 'switch';
   padding-bottom: env(safe-area-inset-bottom);
 }
@@ -40,7 +40,7 @@
   position: relative;
   min-height: 0;
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
 }
 .pane {
   min-width: 0;
@@ -154,6 +154,7 @@
 
 .contextwrap {
   display: none;
+  min-width: 0; /* a long row of parts scrolls inside the bar, it never widens the page */
 }
 
 .switch {
@@ -187,7 +188,7 @@
 }
 @media (min-width: 700px) and (orientation: landscape) {
   .app {
-    grid-template-columns: 104px 1fr;
+    grid-template-columns: 104px minmax(0, 1fr);
     grid-template-areas: 'top top' 'rail stage' 'rail switch';
     grid-template-rows: auto 1fr auto;
   }
@@ -199,7 +200,7 @@
     border-right: 2px solid var(--border);
   }
   .stage {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
   .pane-3d {
     border-left: 2px solid var(--border);
@@ -238,7 +239,7 @@
   }
   .app {
     grid-template-rows: auto 1fr auto;
-    grid-template-columns: 104px 1fr;
+    grid-template-columns: 104px minmax(0, 1fr);
     grid-template-areas: 'top top' 'rail stage' 'rail context';
   }
   .rail {
@@ -249,7 +250,7 @@
     border-right: 2px solid var(--border);
   }
   .stage {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
   .pane,
   .pane[data-active] {
@@ -548,6 +549,7 @@
 /* ---------- context bar (wide screens): the picked part's settings, right under the toy ---------- */
 .contextbar {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* the column never grows past the bar, so a long row of parts scrolls inside it */
   gap: var(--s2);
   padding: var(--s2) var(--s4) var(--s4);
 }
