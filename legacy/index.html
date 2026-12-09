@@ -461,7 +461,7 @@ function zipOne(name,u){const nb=new TextEncoder().encode(name),crc=crc32(u),d=n
  const cdOff=o;w32(0x02014b50);w16(20);w16(20);w16(0);w16(0);w16(dt);w16(dd);w32(crc);w32(u.length);w32(u.length);w16(nb.length);w16(0);w16(0);w16(0);w16(0);w32(0);w32(0);b8.set(nb,o);o+=nb.length;
  w32(0x06054b50);w16(0);w16(0);w16(1);w16(1);w32(cd);w32(cdOff);w16(0);return b8}
 async function doSave(){if(!parts.length){toast('Add a shape first.');return}
- const dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null;if(!dl){toast('Saving files is not available in this view.');return}
+ let dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null;if(!dl)dl={save:async({filename,data})=>{const u=URL.createObjectURL(new Blob([data],{type:'application/zip'})),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}};
  const zip=zipOne('sketch3d-toy.stl',stlBytes(+$('#scale').value/100));
  try{await dl.save({filename:'sketch3d-toy.zip',data:zip});toast('Saved. Unzip it, then open the .stl in your slicer.')}
  catch(err){const c=err&&err.code;if(c!=='declined')toast(c==='rate_limited'?'One moment, then try again.':'Saving did not work in this view.')}}
